@@ -380,16 +380,16 @@ export default function App() {
           </div>
         ) : (
           /* Empty State */
-          <div className="bg-white/60 border border-slate-200 rounded-2xl p-12 text-center max-w-lg mx-auto space-y-4 my-12">
-            <div className="w-16 h-16 bg-slate-100 text-sky-400 rounded-2xl border border-slate-300 flex items-center justify-center mx-auto shadow-inner">
+          <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center max-w-lg mx-auto space-y-4 my-12 shadow-sm">
+            <div className="w-16 h-16 bg-sky-50 text-sky-600 rounded-2xl border border-sky-200 flex items-center justify-center mx-auto shadow-sm">
               <Printer className="w-8 h-8" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-white">No Artwork Items Found</h3>
-              <p className="text-xs text-slate-400">
+              <h3 className="text-lg font-bold text-slate-900">No Artwork Items Found</h3>
+              <p className="text-xs text-slate-500">
                 {filterState.searchQuery || filterState.category !== 'All' || filterState.onlyFavorites
                   ? 'No artwork matching your search criteria or filters.'
-                  : 'Your Firebase Collections Vault is currently empty.'}
+                  : 'Your Collections Vault is currently empty.'}
               </p>
             </div>
 
@@ -405,7 +405,7 @@ export default function App() {
                       selectedTag: null,
                     })
                   }
-                  className="bg-slate-100 hover:bg-slate-700 text-slate-800 px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 transition-colors"
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 transition-colors"
                 >
                   Reset All Filters
                 </button>
@@ -418,7 +418,7 @@ export default function App() {
                       setIsLoginModalOpen(true);
                     }
                   }}
-                  className="bg-sky-500 hover:bg-sky-400 text-slate-950 px-5 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-lg shadow-sky-500/20 flex items-center gap-2"
+                  className="bg-sky-500 hover:bg-sky-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-md shadow-sky-500/20 flex items-center gap-2"
                 >
                   <UploadCloud className="w-4 h-4" />
                   <span>Upload First Print Artwork</span>
@@ -431,12 +431,12 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-50 border-t border-slate-900 py-8 text-center text-xs text-slate-400 space-y-2">
-        <div className="flex items-center justify-center gap-2 font-medium text-slate-400">
-          <Printer className="w-4 h-4 text-sky-400" />
+      <footer className="bg-white border-t border-slate-200 py-8 text-center text-xs text-slate-500 space-y-2">
+        <div className="flex items-center justify-center gap-2 font-medium text-slate-700">
+          <Printer className="w-4 h-4 text-sky-500" />
           <span>NextPrinters Master Collections Vault</span>
         </div>
-        <p>Backed by Firebase Authentication, Cloud Firestore, and Firebase Storage.</p>
+        <p className="text-slate-400">Pure White & Blue Print Management Portal.</p>
       </footer>
 
       {/* Lightbox Modal */}

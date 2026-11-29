@@ -42,7 +42,7 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-3 right-3 z-20 p-2 text-slate-400 hover:text-white bg-slate-50/70 hover:bg-slate-50 rounded-full transition-colors border border-slate-300/60"
+          className="absolute top-3 right-3 z-20 p-2 text-slate-400 hover:text-slate-800 bg-white hover:bg-slate-100 rounded-full transition-colors border border-slate-200 shadow-sm"
         >
           <X className="w-5 h-5" />
         </button>
@@ -69,16 +69,16 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
             {/* Title & Author */}
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="px-2.5 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded-md bg-sky-500/20 text-sky-600 border border-sky-500/30">
+                <span className="px-2.5 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded-md bg-sky-50 text-sky-600 border border-sky-200">
                   {image.category}
                 </span>
-                <span className="text-xs text-slate-400 flex items-center gap-1">
+                <span className="text-xs text-slate-500 flex items-center gap-1">
                   <Calendar className="w-3 h-3 text-slate-400" />
                   {formattedDate}
                 </span>
               </div>
-              <h2 className="text-xl font-extrabold text-white">{image.title}</h2>
-              <p className="text-xs text-slate-400 font-medium">By {image.author}</p>
+              <h2 className="text-xl font-extrabold text-slate-900">{image.title}</h2>
+              <p className="text-xs text-slate-500 font-medium">By {image.author}</p>
             </div>
 
             {/* Description */}
@@ -182,9 +182,9 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
                   onClose();
                   onOpenMockup(image);
                 }}
-                className="w-full bg-slate-100 hover:bg-slate-700 text-slate-800 border border-slate-300 font-semibold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors"
+                className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors"
               >
-                <Shirt className="w-4 h-4 text-sky-400" />
+                <Shirt className="w-4 h-4 text-sky-600" />
                 <span>Preview on Apparel in Garment Studio</span>
               </button>
             )}

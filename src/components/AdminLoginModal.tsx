@@ -59,24 +59,24 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
       >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-white bg-slate-100 rounded-lg transition-colors"
+          className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-800 bg-slate-100 rounded-lg transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 bg-sky-500/20 text-sky-400 rounded-2xl border border-sky-500/30 flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 bg-sky-50 text-sky-600 rounded-2xl border border-sky-200 flex items-center justify-center mx-auto">
             <ShieldCheck className="w-6 h-6" />
           </div>
-          <h2 className="text-lg font-bold text-white">Firebase Admin Authentication</h2>
-          <p className="text-xs text-slate-400">
+          <h2 className="text-lg font-bold text-slate-900">Firebase Admin Authentication</h2>
+          <p className="text-xs text-slate-500">
             Sign in to manage print artwork, upload master files, and access Firebase Storage.
           </p>
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-red-950/80 border border-red-800/80 text-red-200 text-xs flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}

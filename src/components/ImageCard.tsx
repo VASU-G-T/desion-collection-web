@@ -102,10 +102,10 @@ export const ImageCard: React.FC<ImageCardProps> = ({
                 e.stopPropagation();
                 onDownload(image);
               }}
-              className="p-2 bg-white/90 hover:bg-slate-100 text-white rounded-lg border border-slate-300 transition-colors"
+              className="p-2 bg-white/90 hover:bg-slate-100 text-sky-600 rounded-lg border border-slate-300 transition-colors"
               title="Download High-Res Artwork"
             >
-              <Download className="w-4 h-4 text-sky-400" />
+              <Download className="w-4 h-4 text-sky-500" />
             </button>
           </div>
         </div>
@@ -116,28 +116,28 @@ export const ImageCard: React.FC<ImageCardProps> = ({
         <div>
           <h3
             onClick={() => onOpenLightbox(image)}
-            className="font-bold text-slate-900 text-sm truncate hover:text-sky-400 cursor-pointer transition-colors"
+            className="font-bold text-slate-900 text-sm truncate hover:text-sky-600 cursor-pointer transition-colors"
             title={image.title}
           >
             {image.title}
           </h3>
-          <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">
+          <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
             By {image.author} • {image.fileSize}
           </p>
         </div>
 
         {/* Footer Metrics & Actions */}
-        <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-400">
+        <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-500">
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1 text-slate-400" title="Total Downloads">
-              <Download className="w-3.5 h-3.5 text-sky-400" />
+            <span className="flex items-center gap-1 text-slate-500" title="Total Downloads">
+              <Download className="w-3.5 h-3.5 text-sky-500" />
               <span>{image.downloadCount || 0}</span>
             </span>
-            <span className="flex items-center gap-1 text-slate-400" title="Total Favorites">
-              <Heart className="w-3.5 h-3.5 text-red-400" />
+            <span className="flex items-center gap-1 text-slate-500" title="Total Favorites">
+              <Heart className="w-3.5 h-3.5 text-red-500" />
               <span>{image.favoriteCount || 0}</span>
             </span>
-            <span className="flex items-center gap-1 text-slate-400 hidden sm:flex" title="Views">
+            <span className="flex items-center gap-1 text-slate-500 hidden sm:flex" title="Views">
               <Eye className="w-3.5 h-3.5 text-slate-400" />
               <span>{image.views || 0}</span>
             </span>
