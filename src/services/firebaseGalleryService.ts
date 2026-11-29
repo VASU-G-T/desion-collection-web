@@ -38,6 +38,12 @@ import {
   AdminUser,
 } from '../types';
 import { storeImageInIndexedDb, getImageFromIndexedDb } from './imageStorageDb';
+import { getServiceablePincode, getShippingRateConfig } from './shippingService';
+import {
+  DEFAULT_TSHIRT_UNIT_PRICE,
+  buildAuthoritativeOrderFinancials,
+  isValidIndianPincode,
+} from '../utils/shippingEngine';
 
 const GALLERY_COLLECTION = 'gallery_images';
 const BACKGROUNDS_COLLECTION = 'custom_backgrounds';
@@ -486,6 +492,7 @@ export function subscribeToGallery(
             printLocation: 'Front Chest',
             dpi: 300,
           },
+          price: typeof data.price === 'number' && data.price > 0 ? data.price : undefined,
         };
 
         if (item.url && item.url.startsWith('idb://')) {
@@ -529,6 +536,7 @@ export async function uploadImageFile(
     author: string;
     tags: string[];
     printSpec: PrintSpec;
+    price?: number;
   },
   onProgress?: (progress: number) => void
 ): Promise<ImageItem> {
@@ -618,11 +626,12 @@ export async function uploadImageFile(
     height: height,
     views: 0,
     printSpec: metadata.printSpec,
+    ...(metadata.price && metadata.price > 0 ? { price: metadata.price } : {}),
   };
 
   // Save metadata to Firestore document
   const docRef = doc(db, GALLERY_COLLECTION, docId);
-  await setDoc(docRef, newItem);
+  await setDoc(docRef, stripUndefined(newItem));
 
   if (onProgress) onProgress(100);
 
@@ -1220,6 +1229,32 @@ function doesPhoneMatchOrder(order: TShirtOrder, mobileNumber: string): boolean 
   );
 }
 
+async function resolveAuthoritativeUnitPrice(orderData: {
+  productId?: string;
+  garmentId?: string;
+}): Promise<number> {
+  try {
+    if (orderData.productId) {
+      const imgSnap = await getDoc(doc(db, GALLERY_COLLECTION, orderData.productId));
+      if (imgSnap.exists()) {
+        const p = imgSnap.data()?.price;
+        if (typeof p === 'number' && p > 0) return p;
+      }
+    }
+    const settings = await getSiteSettings();
+    if (orderData.garmentId && settings?.garmentPrices?.[orderData.garmentId]) {
+      const gp = settings.garmentPrices[orderData.garmentId];
+      if (typeof gp === 'number' && gp > 0) return gp;
+    }
+    if (settings?.defaultTShirtPrice && settings.defaultTShirtPrice > 0) {
+      return settings.defaultTShirtPrice;
+    }
+  } catch (err) {
+    console.warn('Price lookup fallback to default:', err);
+  }
+  return DEFAULT_TSHIRT_UNIT_PRICE;
+}
+
 export async function createTShirtOrder(
   orderData: Omit<TShirtOrder, 'id' | 'createdAt' | 'status'>,
   paymentProofFile?: File | null
@@ -1228,11 +1263,38 @@ export async function createTShirtOrder(
     throw new Error('Valid customer name and mobile number are required.');
   }
   if (!orderData.customer?.streetAddress?.trim() || !orderData.customer?.city?.trim() || !orderData.customer?.zipCode?.trim()) {
-    throw new Error('Complete shipping address, city, and pincode are required.');
+    throw new Error('Complete shipping address, city, and PIN code are required.');
   }
-  if (!orderData.quantity || orderData.quantity < 1 || !orderData.totalPrice || orderData.totalPrice <= 0) {
-    throw new Error('Invalid order quantity or total amount.');
+  if (!orderData.quantity || orderData.quantity < 1) {
+    throw new Error('Invalid order quantity.');
   }
+
+  const cleanPin = orderData.customer.zipCode.trim();
+  if (!isValidIndianPincode(cleanPin)) {
+    throw new Error('Please enter a valid 6-digit Indian PIN code.');
+  }
+  if (!orderData.deliveryMethod) {
+    throw new Error('Please select an available delivery option after PIN code verification.');
+  }
+
+  // Backend PIN code serviceability & authoritative shipping/product price revalidation
+  const [pincodeRecord, shippingConfig, authoritativeUnitPrice] = await Promise.all([
+    getServiceablePincode(cleanPin),
+    getShippingRateConfig(),
+    resolveAuthoritativeUnitPrice({
+      productId: orderData.productId,
+      garmentId: orderData.garmentId,
+    }),
+  ]);
+
+  const financials = buildAuthoritativeOrderFinancials({
+    pincode: cleanPin,
+    quantity: orderData.quantity,
+    authoritativeUnitPrice,
+    selectedMethod: orderData.deliveryMethod,
+    record: pincodeRecord,
+    config: shippingConfig,
+  });
 
   const timestamp = Date.now();
   const orderId = `ord_${timestamp}`;
@@ -1268,10 +1330,13 @@ export async function createTShirtOrder(
         ]
       : [];
 
+  const { quote, selectedOption, unitPrice, productAmount, shippingCharge, finalAmount, snapshot } =
+    financials;
+
   const initialAuditLogs: AuditLogEntry[] = [
     buildAuditLog(
       'ORDER_PLACED',
-      `Order placed for ${orderData.quantity}x ${orderData.garmentName} (${orderData.size}) totaling $${orderData.totalPrice.toFixed(2)}.`,
+      `Order placed for ${orderData.quantity}x ${orderData.garmentName} (${orderData.size}), PIN ${cleanPin}, ${selectedOption.label} (Shipping: ₹${shippingCharge}), Total ₹${finalAmount.toFixed(2)}.`,
       'customer',
       orderData.customer.fullName
     ),
@@ -1292,10 +1357,39 @@ export async function createTShirtOrder(
     id: orderId,
     createdAt: nowIso,
     updatedAt: nowIso,
+    currency: 'INR',
+    customer: {
+      ...orderData.customer,
+      zipCode: cleanPin,
+      city: orderData.customer.city.trim() || quote.city,
+      district: orderData.customer.district?.trim() || quote.district || undefined,
+      state: orderData.customer.state?.trim() || quote.state,
+    },
+    unitPrice,
+    productAmount,
+    productWeightKg: quote.productWeightKg,
+    shippingCharge,
+    totalPrice: finalAmount,
+    deliveryMethod: selectedOption.method,
+    deliveryMethodLabel: selectedOption.label,
+    estimatedDeliveryTime: selectedOption.estimatedTime,
+    estimatedDeliveryDate: selectedOption.estimatedDate,
+    busOperator: selectedOption.busOperator,
+    busRoute: selectedOption.busRoute,
+    shippingSnapshot: snapshot,
+    courier: stripUndefined({
+      courierType: selectedOption.label,
+      courierCompany: selectedOption.courierCompany || 'Other',
+      expectedDeliveryDate: selectedOption.estimatedDate,
+      shippingCharge,
+      deliveryNotes: selectedOption.busRoute
+        ? `Bus Parcel: ${selectedOption.busOperator || ''} — ${selectedOption.busRoute}`.trim()
+        : undefined,
+    }),
     status: paymentProofUrl || orderData.paymentTxnId ? 'Payment Verification' : 'Pending',
     paymentProofUrl: paymentProofUrl || undefined,
     paymentStatus: initialPaymentStatus,
-    paymentAmount: orderData.paymentAmount ?? orderData.totalPrice,
+    paymentAmount: finalAmount,
     paymentDate: orderData.paymentDate ?? (paymentProofUrl || orderData.paymentTxnId ? nowIso.slice(0, 10) : undefined),
     paymentPayerPhone: orderData.paymentPayerPhone ?? orderData.customer.phone,
     verificationHistory: initialHistory,
@@ -1309,7 +1403,7 @@ export async function createTShirtOrder(
     customerPhone: orderData.customer.phone,
     type: 'order_placed',
     title: 'Order Placed Successfully',
-    message: `Your order #${orderId} (${orderData.quantity}x ${orderData.garmentName}, ${orderData.size}) for $${orderData.totalPrice.toFixed(2)} has been placed.`,
+    message: `Your order #${orderId} (${orderData.quantity}x ${orderData.garmentName}, ${orderData.size}) for ₹${finalAmount.toFixed(2)} (${selectedOption.label}) has been placed.`,
   }).catch(() => {});
 
   if (initialPaymentStatus === 'Screenshot Uploaded') {
@@ -1318,7 +1412,7 @@ export async function createTShirtOrder(
       customerPhone: orderData.customer.phone,
       type: 'payment_submitted',
       title: 'Payment Details Submitted',
-      message: `Payment proof for Order #${orderId} ($${orderData.totalPrice.toFixed(2)}) has been received and is awaiting admin verification.`,
+      message: `Payment proof for Order #${orderId} (₹${finalAmount.toFixed(2)}) has been received and is awaiting admin verification.`,
     }).catch(() => {});
   }
 

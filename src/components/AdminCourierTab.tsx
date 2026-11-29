@@ -9,7 +9,9 @@ import {
   COURIER_COMPANIES,
   DELIVERY_STATUS_OPTIONS,
   DELIVERY_STATUS_STYLES,
-  formatCurrency,
+  formatOrderMoney,
+  getOrderCurrency,
+  getOrderDeliveryMethodDisplay,
   formatOrderDateTime,
   getOrderCourierDisplayName,
 } from '../utils/orderHelpers';
@@ -32,7 +34,7 @@ interface AdminCourierTabProps {
   onClearFocus?: () => void;
 }
 
-const COURIER_TYPE_OPTIONS = ['Standard', 'Express', 'Speed Post', 'Air', 'Surface', 'Priority'];
+const COURIER_TYPE_OPTIONS = ['Standard', 'Express', 'Speed Post', 'Air', 'Surface', 'Priority', 'Bus Parcel', 'Direct Delivery'];
 
 export const AdminCourierTab: React.FC<AdminCourierTabProps> = ({
   adminUser,
@@ -287,8 +289,19 @@ export const AdminCourierTab: React.FC<AdminCourierTabProps> = ({
                     <MapPin className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     <span>
                       {selectedOrder.customer.fullName} ({selectedOrder.customer.phone}) —{' '}
-                      {selectedOrder.customer.city}, {selectedOrder.customer.state} {selectedOrder.customer.zipCode}
+                      {selectedOrder.customer.city}
+                      {selectedOrder.customer.district ? `, ${selectedOrder.customer.district}` : ''},{' '}
+                      {selectedOrder.customer.state} — PIN {selectedOrder.customer.zipCode}
                     </span>
+                  </p>
+                  <p className="text-[11px] text-sky-700 font-semibold mt-1">
+                    Method: {getOrderDeliveryMethodDisplay(selectedOrder)} • Shipping:{' '}
+                    {formatOrderMoney(
+                      selectedOrder,
+                      selectedOrder.shippingCharge ?? selectedOrder.courier?.shippingCharge ?? 0
+                    )}
+                    {selectedOrder.productWeightKg ? ` • Weight: ${selectedOrder.productWeightKg} kg` : ''}
+                    {selectedOrder.busOperator ? ` • Bus: ${selectedOrder.busOperator}` : ''}
                   </p>
                 </div>
                 <span
@@ -430,7 +443,7 @@ export const AdminCourierTab: React.FC<AdminCourierTabProps> = ({
 
                   <div>
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                      6. Shipping Charge ($)
+                      6. Shipping Charge ({getOrderCurrency(selectedOrder) === 'INR' ? '₹' : '$'})
                     </label>
                     <input
                       type="number"

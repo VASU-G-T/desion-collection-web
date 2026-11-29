@@ -16,7 +16,8 @@ import {
   DELIVERY_TIMELINE_STEPS,
   ORDER_STATUS_STYLES,
   PAYMENT_STATUS_STYLES,
-  formatCurrency,
+  formatOrderMoney,
+  getOrderDeliveryMethodDisplay,
   formatOrderDate,
   formatOrderDateTime,
   getOrderCourierDisplayName,
@@ -430,7 +431,7 @@ export const CustomerOrderPortalModal: React.FC<CustomerOrderPortalModalProps> =
                   <div className="md:col-span-3">
                     <span className="text-[10px] font-bold uppercase text-slate-400 block">Payment Amount</span>
                     <p className="text-sky-700 font-extrabold text-base">
-                      {formatCurrency(order.paymentAmount ?? order.totalPrice)}
+                      {formatOrderMoney(order, order.paymentAmount ?? order.totalPrice)}
                     </p>
                   </div>
                   <div className="md:col-span-3">
@@ -460,9 +461,13 @@ export const CustomerOrderPortalModal: React.FC<CustomerOrderPortalModalProps> =
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-white border border-slate-200 rounded-xl p-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 bg-white border border-slate-200 rounded-xl p-3">
                   <div>
-                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Courier Company</span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Delivery Method</span>
+                    <strong className="text-slate-900">{getOrderDeliveryMethodDisplay(order)}</strong>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Courier / Carrier</span>
                     <strong className="text-slate-900">{getOrderCourierDisplayName(order)}</strong>
                   </div>
                   <div>
@@ -478,8 +483,12 @@ export const CustomerOrderPortalModal: React.FC<CustomerOrderPortalModalProps> =
                     <strong className="text-slate-900">{order.courier?.expectedDeliveryDate || 'TBD'}</strong>
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Current Status</span>
-                    <strong className="text-sky-700">{deliveryStatus}</strong>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Shipping Charge</span>
+                    <strong className="text-sky-700">
+                      {(order.shippingCharge ?? order.courier?.shippingCharge ?? 0) === 0
+                        ? '₹0 (Free)'
+                        : formatOrderMoney(order, order.shippingCharge ?? order.courier?.shippingCharge)}
+                    </strong>
                   </div>
                 </div>
 
@@ -611,7 +620,7 @@ export const CustomerOrderPortalModal: React.FC<CustomerOrderPortalModalProps> =
                           <p className="font-bold text-slate-900 flex items-center gap-1">
                             <QrCode className="w-3.5 h-3.5 text-sky-500" /> Official NextPrinters Payment QR
                           </p>
-                          <p>Pay <strong>{formatCurrency(order.totalPrice)}</strong> and upload your payment confirmation screenshot below.</p>
+                          <p>Pay <strong>{formatOrderMoney(order)}</strong> and upload your payment confirmation screenshot below.</p>
                         </div>
                       </div>
                     )}
@@ -789,7 +798,7 @@ export const CustomerOrderPortalModal: React.FC<CustomerOrderPortalModalProps> =
                     </div>
                     <div>
                       <span className="text-slate-400 block">Amount</span>
-                      <strong className="text-sky-700">{formatCurrency(order.paymentAmount ?? order.totalPrice)}</strong>
+                      <strong className="text-sky-700">{formatOrderMoney(order, order.paymentAmount ?? order.totalPrice)}</strong>
                     </div>
                   </div>
                 )}

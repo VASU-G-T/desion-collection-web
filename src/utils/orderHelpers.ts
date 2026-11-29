@@ -89,9 +89,34 @@ export const DELIVERY_STATUS_STYLES: Record<DeliveryStatus, string> = {
   Returned: 'bg-slate-100 text-slate-700 border-slate-300',
 };
 
-export function formatCurrency(amount?: number): string {
+export function getOrderCurrency(order?: TShirtOrder): 'INR' | 'USD' {
+  if (!order) return 'INR';
+  if (order.currency) return order.currency;
+  return order.deliveryMethod || order.shippingCharge !== undefined ? 'INR' : 'USD';
+}
+
+export function formatCurrency(amount?: number, currency: 'INR' | 'USD' = 'INR'): string {
   const val = Number.isFinite(Number(amount)) ? Number(amount) : 0;
-  return `$${val.toFixed(2)}`;
+  const symbol = currency === 'USD' ? '$' : '₹';
+  return `${symbol}${val.toFixed(2)}`;
+}
+
+export function formatOrderMoney(order: TShirtOrder | undefined, amount?: number): string {
+  return formatCurrency(amount, getOrderCurrency(order));
+}
+
+export function getOrderDeliveryMethodDisplay(order: TShirtOrder): string {
+  if (order.deliveryMethodLabel) return order.deliveryMethodLabel;
+  switch (order.deliveryMethod) {
+    case 'normal_courier':
+      return 'Normal Courier';
+    case 'bus_parcel':
+      return 'Bus Parcel';
+    case 'direct_delivery':
+      return 'Direct Company Delivery';
+    default:
+      return order.courier?.courierType || 'Standard Delivery';
+  }
 }
 
 export function formatOrderDate(iso?: string): string {
@@ -266,8 +291,14 @@ export function exportOrdersToCsv(
     'Size',
     'Color',
     'Quantity',
+    'Product Weight (kg)',
     'Unit Price',
+    'Product Amount',
+    'Shipping Charge',
     'Total Amount',
+    'Delivery Method',
+    'Bus Operator',
+    'Bus Route',
     'Payment Method',
     'Transaction ID',
     'Payment Date',
@@ -279,12 +310,13 @@ export function exportOrdersToCsv(
     'Tracking ID',
     'Dispatch Date',
     'Expected Delivery Date',
-    'Shipping Charge',
     'Admin Notes',
   ];
 
   const rows = orders.map((o) => {
     const unit = o.unitPrice ?? (o.quantity > 0 ? o.totalPrice / o.quantity : o.totalPrice);
+    const shippingFee = o.shippingCharge ?? o.courier?.shippingCharge ?? 0;
+    const prodAmt = o.productAmount ?? unit * o.quantity;
     return [
       o.id,
       formatOrderDateTime(o.createdAt),
@@ -301,8 +333,14 @@ export function exportOrdersToCsv(
       o.size,
       o.color || '',
       o.quantity,
+      o.productWeightKg ?? '',
       unit.toFixed(2),
+      prodAmt.toFixed(2),
+      shippingFee.toFixed(2),
       o.totalPrice.toFixed(2),
+      getOrderDeliveryMethodDisplay(o),
+      o.busOperator || '',
+      o.busRoute || '',
       getPaymentMethodLabel(o.paymentMethod),
       o.paymentTxnId || (o.cardLast4 ? `Card **** ${o.cardLast4}` : ''),
       o.paymentDate || '',
@@ -313,8 +351,7 @@ export function exportOrdersToCsv(
       getOrderCourierDisplayName(o),
       o.courier?.trackingId || '',
       o.courier?.dispatchDate || '',
-      o.courier?.expectedDeliveryDate || '',
-      o.courier?.shippingCharge ?? '',
+      o.courier?.expectedDeliveryDate || o.estimatedDeliveryDate || '',
       o.adminNotes || '',
     ].map(csvEscape);
   });

@@ -9,7 +9,7 @@ import {
   PAYMENT_STATUS_OPTIONS,
   PAYMENT_STATUS_STYLES,
   downloadScreenshotImage,
-  formatCurrency,
+  formatOrderMoney,
   formatOrderDate,
   formatOrderDateTime,
   getPaymentMethodLabel,
@@ -276,7 +276,7 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
                     <div className="flex items-center gap-1.5">
                       <span className="text-slate-500">Amount:</span>
                       <strong className="text-sky-700 font-extrabold text-sm">
-                        {formatCurrency(order.paymentAmount ?? order.totalPrice)}
+                        {formatOrderMoney(order, order.paymentAmount ?? order.totalPrice)}
                       </strong>
                     </div>
                     <p className="text-[11px] text-slate-600">

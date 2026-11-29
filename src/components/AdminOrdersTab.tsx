@@ -15,7 +15,7 @@ import {
   PAYMENT_STATUS_OPTIONS,
   PAYMENT_STATUS_STYLES,
   exportOrdersToCsv,
-  formatCurrency,
+  formatOrderMoney,
   formatOrderDate,
   isSameLocalDay,
   isWithinDateFilter,
@@ -593,7 +593,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-800">{order.quantity}</td>
                     <td className="py-3 px-4 font-extrabold text-sky-700 whitespace-nowrap">
-                      {formatCurrency(order.totalPrice)}
+                      {formatOrderMoney(order)}
                     </td>
                     <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
                       {formatOrderDate(order.createdAt)}

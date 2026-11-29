@@ -1272,6 +1272,14 @@ export const MockupModal: React.FC<MockupModalProps> = ({
         isOpen={isOrderModalOpen}
         onClose={() => setIsOrderModalOpen(false)}
         siteSettings={siteSettings || null}
+        productId={image?.id}
+        garmentId={selectedBackground?.id}
+        unitPrice={
+          image?.price ??
+          (selectedBackground?.id ? siteSettings?.garmentPrices?.[selectedBackground.id] : undefined) ??
+          siteSettings?.defaultTShirtPrice ??
+          499
+        }
         garmentName={selectedBackground?.name || 'Custom T-Shirt'}
         garmentColor={selectedBackground?.name}
         mockupImageUrl={selectedBackground?.imageUrl}

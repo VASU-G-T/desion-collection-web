@@ -27,6 +27,7 @@ export interface ImageItem {
   isFavorite?: boolean;
   views?: number;
   printSpec?: PrintSpec;
+  price?: number;
 }
 
 export interface AdminUser {
@@ -50,6 +51,7 @@ export interface MockupBackground {
   createdAt?: string;
   uploadedByAdmin?: boolean;
   isTemp?: boolean;
+  price?: number;
 }
 
 export interface FilterState {
@@ -77,6 +79,8 @@ export interface SiteSettings {
   siteName?: string;
   qrCodeUrl?: string;
   qrCodeStoragePath?: string;
+  defaultTShirtPrice?: number;
+  garmentPrices?: Record<string, number>;
 }
 
 export interface CustomerAddress {
@@ -195,16 +199,117 @@ export interface AuditLogEntry {
   timestamp: string;
 }
 
+export type DeliveryMethodType = 'normal_courier' | 'bus_parcel' | 'direct_delivery';
+
+export type DeliveryZone = 'Local' | 'Regional' | 'Metro' | 'National' | 'Remote';
+
+export interface ServiceablePincode {
+  pincode: string;
+  city: string;
+  district: string;
+  state: string;
+  deliveryZone: DeliveryZone;
+  isServiceable: boolean;
+  normalCourier: {
+    enabled: boolean;
+    baseRate?: number;
+    perKgRate?: number;
+    estimatedDays: string;
+    courierCompany?: string;
+  };
+  busParcel: {
+    enabled: boolean;
+    rate?: number;
+    routeName?: string;
+    busOperator?: string;
+    estimatedArrival: string;
+  };
+  directDelivery: {
+    enabled: boolean;
+    estimatedDays: string;
+  };
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface ZoneRateSpec {
+  baseCharge: number;
+  perKgCharge: number;
+  estimatedDays: string;
+}
+
+export interface ShippingRateConfig {
+  unitWeightKg: number;
+  defaultBusRate: number;
+  zoneRates: Record<DeliveryZone, ZoneRateSpec>;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface DeliveryQuoteOption {
+  method: DeliveryMethodType;
+  label: string;
+  charge: number;
+  estimatedTime: string;
+  estimatedDate: string;
+  courierCompany?: string;
+  busOperator?: string;
+  busRoute?: string;
+  zone: DeliveryZone;
+  description: string;
+}
+
+export interface PincodeQuoteResult {
+  pincode: string;
+  validFormat: boolean;
+  serviceable: boolean;
+  city: string;
+  district: string;
+  state: string;
+  deliveryZone?: DeliveryZone;
+  productWeightKg: number;
+  options: DeliveryQuoteOption[];
+  error?: string;
+}
+
+export interface ShippingPriceSnapshot {
+  pincode: string;
+  deliveryZone: DeliveryZone;
+  deliveryMethod: DeliveryMethodType;
+  deliveryMethodLabel: string;
+  productWeightKg: number;
+  unitPrice: number;
+  productAmount: number;
+  shippingCharge: number;
+  finalAmount: number;
+  estimatedTime: string;
+  estimatedDate: string;
+  capturedAt: string;
+}
+
 export interface TShirtOrder {
   id: string;
   createdAt: string;
   updatedAt?: string;
+  currency?: 'INR' | 'USD';
+  productId?: string;
+  garmentId?: string;
   customer: CustomerAddress;
   size: TShirtSize;
   color?: string;
   quantity: number;
   unitPrice?: number;
+  productAmount?: number;
+  productWeightKg?: number;
+  shippingCharge?: number;
   totalPrice: number;
+  deliveryMethod?: DeliveryMethodType;
+  deliveryMethodLabel?: string;
+  estimatedDeliveryTime?: string;
+  estimatedDeliveryDate?: string;
+  busOperator?: string;
+  busRoute?: string;
+  shippingSnapshot?: ShippingPriceSnapshot;
   paymentMethod: 'qr_code' | 'card' | 'upi' | 'bank_transfer';
   paymentProofUrl?: string;
   paymentTxnId?: string;
@@ -228,5 +333,6 @@ export interface TShirtOrder {
   adminNotes?: string;
   auditLogs?: AuditLogEntry[];
 }
+
 
 

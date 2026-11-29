@@ -8,11 +8,12 @@ import {
   ORDER_STATUS_OPTIONS,
   ORDER_STATUS_STYLES,
   PAYMENT_STATUS_STYLES,
-  formatCurrency,
+  formatOrderMoney,
   formatOrderDate,
   formatOrderDateTime,
   getCustomerInitials,
   getOrderCourierDisplayName,
+  getOrderDeliveryMethodDisplay,
   getPaymentMethodLabel,
 } from '../utils/orderHelpers';
 import {
@@ -174,7 +175,7 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
                 Total Order Amount
               </span>
               <span className="text-lg font-extrabold text-sky-700">
-                {formatCurrency(order.totalPrice)}
+                {formatOrderMoney(order)}
               </span>
             </div>
 
@@ -282,8 +283,8 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
                   <p><strong>Size:</strong> {order.size}</p>
                   <p className="truncate"><strong>Color:</strong> {order.color || 'Selected Blank'}</p>
                   <p><strong>Qty:</strong> {order.quantity}</p>
-                  <p><strong>Unit:</strong> {formatCurrency(individualPrice)}</p>
-                  <p><strong>Total:</strong> <span className="text-sky-700 font-bold">{formatCurrency(order.totalPrice)}</span></p>
+                  <p><strong>Unit:</strong> {formatOrderMoney(order, individualPrice)}</p>
+                  <p><strong>Total:</strong> <span className="text-sky-700 font-bold">{formatOrderMoney(order)}</span></p>
                   <p className="col-span-2"><strong>Date:</strong> {formatOrderDateTime(order.createdAt)}</p>
                 </div>
               </div>
@@ -334,6 +335,19 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-slate-700">
+                <p className="truncate"><strong>PIN:</strong> {order.customer.zipCode || '—'}</p>
+                <p className="truncate"><strong>City / Dist:</strong> {order.customer.city}{order.customer.district ? `, ${order.customer.district}` : ''}</p>
+                <p className="truncate"><strong>Method:</strong> {getOrderDeliveryMethodDisplay(order)}</p>
+                <p className="truncate">
+                  <strong>Shipping:</strong>{' '}
+                  {order.shippingCharge !== undefined
+                    ? order.shippingCharge === 0
+                      ? '₹0 (Free)'
+                      : formatOrderMoney(order, order.shippingCharge)
+                    : order.courier?.shippingCharge !== undefined
+                    ? formatOrderMoney(order, order.courier.shippingCharge)
+                    : '—'}
+                </p>
                 <p className="truncate"><strong>Type:</strong> {order.courier?.courierType || '—'}</p>
                 <p className="truncate"><strong>Company:</strong> {getOrderCourierDisplayName(order)}</p>
                 <p className="col-span-2 truncate font-mono">

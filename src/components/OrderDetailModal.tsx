@@ -10,9 +10,10 @@ import {
   ORDER_STATUS_STYLES,
   PAYMENT_STATUS_STYLES,
   DELIVERY_STATUS_STYLES,
-  formatCurrency,
+  formatOrderMoney,
   formatOrderDateTime,
   getOrderCourierDisplayName,
+  getOrderDeliveryMethodDisplay,
   getPaymentMethodLabel,
 } from '../utils/orderHelpers';
 import {
@@ -210,8 +211,8 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 <div className="space-y-1 text-slate-700 flex-1 min-w-0">
                   <p className="font-bold text-slate-900">{order.garmentName}</p>
                   <p><strong>Size:</strong> {order.size} • <strong>Color:</strong> {order.color || 'Custom Selected'}</p>
-                  <p><strong>Quantity:</strong> {order.quantity} • <strong>Unit Price:</strong> {formatCurrency(individualPrice)}</p>
-                  <p><strong>Total Amount:</strong> <span className="text-sky-700 font-extrabold text-sm">{formatCurrency(order.totalPrice)}</span></p>
+                  <p><strong>Quantity:</strong> {order.quantity} • <strong>Unit Price:</strong> {formatOrderMoney(order, individualPrice)}</p>
+                  <p><strong>Total Amount:</strong> <span className="text-sky-700 font-extrabold text-sm">{formatOrderMoney(order)}</span></p>
                 </div>
               </div>
             </div>
@@ -225,7 +226,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 <p><strong>Method:</strong> {getPaymentMethodLabel(order.paymentMethod)}</p>
                 <p><strong>Transaction / UTR ID:</strong> <span className="font-mono">{order.paymentTxnId || (order.cardLast4 ? `Card **** ${order.cardLast4}` : 'Not submitted')}</span></p>
                 <p><strong>Payment Date:</strong> {order.paymentDate || '—'} {order.paymentTime ? `at ${order.paymentTime}` : ''}</p>
-                <p><strong>Amount Reported:</strong> {formatCurrency(order.paymentAmount ?? order.totalPrice)}</p>
+                <p><strong>Amount Reported:</strong> {formatOrderMoney(order, order.paymentAmount ?? order.totalPrice)}</p>
                 {order.verifiedBy && (
                   <p className="text-emerald-700">
                     <ShieldCheck className="w-3.5 h-3.5 inline mr-1" />
@@ -253,13 +254,25 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 <Truck className="w-4 h-4 text-amber-500" /> Courier & Delivery Details
               </h4>
               <div className="space-y-1 text-slate-700">
+                <p><strong>Delivery Method:</strong> {getOrderDeliveryMethodDisplay(order)}</p>
                 <p><strong>Courier Company:</strong> {getOrderCourierDisplayName(order)}</p>
                 <p><strong>Courier Type:</strong> {order.courier?.courierType || '—'}</p>
                 <p><strong>Tracking ID / AWB:</strong> <span className="font-mono">{order.courier?.trackingId || 'Not assigned'}</span></p>
                 <p><strong>Dispatch Date:</strong> {order.courier?.dispatchDate || '—'}</p>
                 <p><strong>Expected Delivery:</strong> {order.courier?.expectedDeliveryDate || '—'}</p>
-                {order.courier?.shippingCharge !== undefined && (
-                  <p><strong>Shipping Charge:</strong> {formatCurrency(order.courier.shippingCharge)}</p>
+                {order.productWeightKg !== undefined && (
+                  <p><strong>Package Weight:</strong> {order.productWeightKg} kg</p>
+                )}
+                {(order.shippingCharge !== undefined || order.courier?.shippingCharge !== undefined) && (
+                  <p>
+                    <strong>Shipping Charge:</strong>{' '}
+                    {(order.shippingCharge ?? order.courier?.shippingCharge ?? 0) === 0
+                      ? '₹0 (Free)'
+                      : formatOrderMoney(order, order.shippingCharge ?? order.courier?.shippingCharge)}
+                  </p>
+                )}
+                {order.busOperator && (
+                  <p><strong>Bus Operator:</strong> {order.busOperator} {order.busRoute ? `(${order.busRoute})` : ''}</p>
                 )}
                 {order.courier?.deliveryNotes && (
                   <p><strong>Notes:</strong> {order.courier.deliveryNotes}</p>
