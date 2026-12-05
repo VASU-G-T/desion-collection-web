@@ -22,6 +22,7 @@ import { MockupModal } from './components/MockupModal';
 import { AdminPanel } from './components/AdminPanel';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { CustomerOrderPortalModal, getLocalCustomerOrderRefs } from './components/CustomerOrderPortalModal';
+import { OrderTShirtModal } from './components/OrderTShirtModal';
 
 import { Printer, UploadCloud, AlertCircle } from 'lucide-react';
 
@@ -58,6 +59,7 @@ export default function App() {
 
   // Modal States
   const [lightboxImage, setLightboxImage] = useState<ImageItem | null>(null);
+  const [directOrderImage, setDirectOrderImage] = useState<ImageItem | null>(null);
   const [mockupImage, setMockupImage] = useState<ImageItem | null>(null);
   const [isMockupOpen, setIsMockupOpen] = useState(false);
   const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);
@@ -218,6 +220,16 @@ export default function App() {
       alert(`Failed to delete artwork: ${err.message}`);
     }
   };
+
+  // Keep open Lightbox image synced with latest real-time Firestore doc & local favorite flag
+  const activeLightboxImage = useMemo(() => {
+    if (!lightboxImage) return null;
+    const latest = images.find((img) => img.id === lightboxImage.id) || lightboxImage;
+    return {
+      ...latest,
+      isFavorite: favoriteIds.has(latest.id),
+    };
+  }, [lightboxImage, images, favoriteIds]);
 
   // Extract all available tags across collection
   const availableTags = useMemo(() => {
@@ -439,15 +451,43 @@ export default function App() {
         <p className="text-slate-400">Pure White & Blue Print Management Portal.</p>
       </footer>
 
-      {/* Lightbox Modal */}
+      {/* Lightbox Modal (Advanced Design Details, Reviews, Related Carousel & Gallery) */}
       <LightboxModal
-        image={lightboxImage}
+        image={activeLightboxImage}
+        allImages={images}
+        adminUser={adminUser}
+        siteSettings={siteSettings}
         onClose={() => setLightboxImage(null)}
         onToggleFavorite={handleToggleFavorite}
         onDownload={handleDownloadArtwork}
         onOpenMockup={(img) => {
           setMockupImage(img);
           setIsMockupOpen(true);
+        }}
+        onOrderNow={(img) => {
+          setDirectOrderImage(img);
+          setLightboxImage(null);
+        }}
+        onSelectImage={(img) => handleOpenLightbox(img)}
+      />
+
+      {/* Direct Design Order Checkout Modal */}
+      <OrderTShirtModal
+        isOpen={!!directOrderImage}
+        onClose={() => setDirectOrderImage(null)}
+        siteSettings={siteSettings}
+        productId={directOrderImage?.id}
+        designId={directOrderImage?.id}
+        designTitle={directOrderImage?.title}
+        designArtworkUrl={directOrderImage?.url}
+        customBackgrounds={customBackgrounds}
+        unitPrice={directOrderImage?.price ?? siteSettings?.defaultTShirtPrice ?? 499}
+        garmentName={directOrderImage ? `${directOrderImage.title} — Custom Printed Apparel` : 'Custom Printed T-Shirt'}
+        mockupImageUrl={directOrderImage?.url}
+        placedDesignsCount={1}
+        onOpenOrderPortal={(orderId, phone) => {
+          setDirectOrderImage(null);
+          handleOpenOrderPortal(orderId, phone);
         }}
       />
 

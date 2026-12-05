@@ -36,6 +36,10 @@ import {
   CustomerNotificationType,
   AuditLogEntry,
   AdminUser,
+  OrderLevel,
+  OrderMovementEntry,
+  DesignGalleryImage,
+  DesignReview,
 } from '../types';
 import { storeImageInIndexedDb, getImageFromIndexedDb } from './imageStorageDb';
 import { getServiceablePincode, getShippingRateConfig } from './shippingService';
@@ -49,6 +53,7 @@ const GALLERY_COLLECTION = 'gallery_images';
 const BACKGROUNDS_COLLECTION = 'custom_backgrounds';
 const OFFERS_COLLECTION = 'offers';
 const SETTINGS_COLLECTION = 'site_settings';
+const REVIEWS_COLLECTION = 'design_reviews';
 const MAX_FILE_SIZE_MB = 500;
 const ALLOWED_MIME_TYPES = [
   'image/png',
@@ -493,6 +498,10 @@ export function subscribeToGallery(
             dpi: 300,
           },
           price: typeof data.price === 'number' && data.price > 0 ? data.price : undefined,
+          collection: typeof data.collection === 'string' ? data.collection : undefined,
+          additionalImages: Array.isArray(data.additionalImages)
+            ? (data.additionalImages as DesignGalleryImage[])
+            : undefined,
         };
 
         if (item.url && item.url.startsWith('idb://')) {
@@ -502,6 +511,19 @@ export function subscribeToGallery(
               if (blobUrl) item.url = blobUrl;
             })
           );
+        }
+
+        if (item.additionalImages && item.additionalImages.length > 0) {
+          item.additionalImages.forEach((addImg) => {
+            if (addImg.url && addImg.url.startsWith('idb://')) {
+              const key = addImg.url.replace('idb://', '');
+              idbPromises.push(
+                getImageFromIndexedDb(key).then((blobUrl) => {
+                  if (blobUrl) addImg.url = blobUrl;
+                })
+              );
+            }
+          });
         }
 
         items.push(item);
@@ -1357,9 +1379,12 @@ export async function createTShirtOrder(
     id: orderId,
     createdAt: nowIso,
     updatedAt: nowIso,
+    orderLevel: 'all',
     currency: 'INR',
+    whatsApp: orderData.customer?.whatsApp || orderData.whatsApp || undefined,
     customer: {
       ...orderData.customer,
+      whatsApp: orderData.customer?.whatsApp || orderData.whatsApp || undefined,
       zipCode: cleanPin,
       city: orderData.customer.city.trim() || quote.city,
       district: orderData.customer.district?.trim() || quote.district || undefined,
@@ -1393,6 +1418,9 @@ export async function createTShirtOrder(
     paymentDate: orderData.paymentDate ?? (paymentProofUrl || orderData.paymentTxnId ? nowIso.slice(0, 10) : undefined),
     paymentPayerPhone: orderData.paymentPayerPhone ?? orderData.customer.phone,
     verificationHistory: initialHistory,
+    movementHistory: [],
+    adminNotes: orderData.adminNotes || orderData.adminRemarks || '',
+    adminRemarks: orderData.adminRemarks || orderData.adminNotes || '',
     auditLogs: initialAuditLogs,
   });
 
@@ -1795,9 +1823,123 @@ export async function updateOrderAdminNotes(
   );
   await updateDoc(doc(db, ORDERS_COLLECTION, order.id), {
     adminNotes,
+    adminRemarks: adminNotes,
     auditLogs: [...(order.auditLogs || []), auditEntry],
     updatedAt: new Date().toISOString(),
   });
+}
+
+export function getOrderLevel(order: TShirtOrder): OrderLevel {
+  if (order.orderLevel) return order.orderLevel;
+  if (order.status === 'Delivered') return 'delivered';
+  if (order.status === 'Shipped' || order.status === 'Processing') return 'finished';
+  return 'all';
+}
+
+export async function moveOrderLevel(params: {
+  order: TShirtOrder;
+  toLevel: OrderLevel;
+  remarks?: string;
+  adminUser: AdminUser | null;
+  newStatus?: OrderStatus;
+}): Promise<void> {
+  const { order, toLevel, remarks = '', adminUser, newStatus } = params;
+  if (!adminUser?.isAdmin) {
+    throw new Error('Unauthorized: Admin credentials required to move order level.');
+  }
+
+  const currentLevel = getOrderLevel(order);
+  if (currentLevel === toLevel) {
+    throw new Error(`Order #${order.id} is already in ${toLevel.toUpperCase()} level.`);
+  }
+
+  // Verification checks for Level 1 -> Level 2
+  if (toLevel === 'finished') {
+    const paymentStatus = getEffectivePaymentStatus(order);
+    if (paymentStatus !== 'Verified' && !remarks.trim()) {
+      throw new Error(
+        'Payment is under verification or pending. Please verify payment first, or provide mandatory admin remarks to proceed.'
+      );
+    }
+  }
+
+  // Verification checks for Level 2 -> Level 3
+  if (toLevel === 'delivered') {
+    const trackingId = order.courier?.trackingId?.trim();
+    if (!trackingId && !remarks.trim()) {
+      throw new Error(
+        'Please assign courier tracking ID or provide delivery confirmation remarks before moving to Delivered Orders.'
+      );
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  const adminId = adminUser.uid || adminUser.email || 'admin';
+  const adminName = adminUser.displayName || adminUser.email || 'Admin';
+
+  const assignedStatus: OrderStatus =
+    newStatus ||
+    (toLevel === 'delivered'
+      ? 'Delivered'
+      : toLevel === 'finished'
+      ? order.status === 'Shipped'
+        ? 'Shipped'
+        : 'Processing'
+      : order.status);
+
+  const movementEntry: OrderMovementEntry = {
+    id: `mov_${Date.now()}`,
+    fromLevel: currentLevel,
+    toLevel,
+    fromStatus: order.status,
+    toStatus: assignedStatus,
+    adminId,
+    adminName,
+    timestamp: nowIso,
+    remarks: remarks.trim() || undefined,
+  };
+
+  const auditEntry = buildAuditLog(
+    'ORDER_LEVEL_MOVED',
+    `Moved order #${order.id} from [${currentLevel.toUpperCase()}] to [${toLevel.toUpperCase()}]. Status: ${assignedStatus}.${remarks ? ` Remarks: ${remarks}` : ''}`,
+    adminId,
+    adminName
+  );
+
+  const updates: Partial<TShirtOrder> = stripUndefined({
+    orderLevel: toLevel,
+    status: assignedStatus,
+    deliveryStatus: toLevel === 'delivered' ? 'Delivered' : order.deliveryStatus,
+    adminRemarks: remarks.trim() || order.adminRemarks || order.adminNotes,
+    adminNotes: remarks.trim() || order.adminNotes,
+    finishedAt: toLevel === 'finished' ? order.finishedAt || nowIso : order.finishedAt,
+    finishedBy: toLevel === 'finished' ? order.finishedBy || adminName : order.finishedBy,
+    deliveredAt: toLevel === 'delivered' ? order.deliveredAt || nowIso : order.deliveredAt,
+    deliveredBy: toLevel === 'delivered' ? order.deliveredBy || adminName : order.deliveredBy,
+    movementHistory: [...(order.movementHistory || []), movementEntry],
+    auditLogs: [...(order.auditLogs || []), auditEntry],
+    updatedAt: nowIso,
+  });
+
+  await updateDoc(doc(db, ORDERS_COLLECTION, order.id), updates);
+
+  if (toLevel === 'finished') {
+    await createCustomerNotification({
+      orderId: order.id,
+      customerPhone: order.customer.phone,
+      type: 'order_packed',
+      title: 'Order Processing Finished',
+      message: `Your custom order #${order.id} has completed printing & packing and moved to dispatch.`,
+    });
+  } else if (toLevel === 'delivered') {
+    await createCustomerNotification({
+      orderId: order.id,
+      customerPhone: order.customer.phone,
+      type: 'order_delivered',
+      title: 'Order Delivered',
+      message: `Order #${order.id} has been delivered successfully. Thank you for choosing NextPrinters!`,
+    });
+  }
 }
 
 function mapDeliveryStatusToNotification(
@@ -1907,5 +2049,445 @@ export async function updateOrderCourierAndDelivery(
       ? `Order #${order.id} is now "${deliveryStatus}" via ${companyName}${courierData.trackingId ? ` (AWB: ${courierData.trackingId})` : ''}.`
       : `Order #${order.id} delivery status updated to "${deliveryStatus}".`,
   });
+}
+
+// ==========================================
+// ADDITIONAL GALLERY IMAGES PER DESIGN
+// ==========================================
+
+export async function uploadAdditionalDesignImage(
+  designId: string,
+  file: File,
+  label: string,
+  caption?: string
+): Promise<DesignGalleryImage> {
+  const val = validateImageFile(file);
+  if (!val.valid) {
+    throw new Error(val.error || 'Invalid image file.');
+  }
+
+  const { blob, dataUrl } = await compressImage(file, 1400, 0.86);
+  const ts = Date.now();
+  const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+  const entryId = `gal_${ts}_${Math.random().toString(36).slice(2, 6)}`;
+  const storagePath = `gallery_additional/${designId}/${ts}_${safeName}`;
+  const storageRef = ref(storage, storagePath);
+
+  let finalUrl = '';
+  try {
+    const uploadTask = uploadBytesResumable(storageRef, blob, {
+      contentType: file.type || 'image/png',
+    });
+    finalUrl = await new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        try {
+          uploadTask.cancel();
+        } catch {}
+        reject(new Error('Storage upload timeout'));
+      }, 15000);
+      uploadTask.on(
+        'state_changed',
+        undefined,
+        (err) => {
+          clearTimeout(timer);
+          reject(err);
+        },
+        async () => {
+          clearTimeout(timer);
+          try {
+            resolve(await getDownloadURL(uploadTask.snapshot.ref));
+          } catch (e) {
+            reject(e);
+          }
+        }
+      );
+    });
+  } catch {
+    const idbUrl = await storeImageInIndexedDb(entryId, blob);
+    finalUrl = idbUrl || dataUrl;
+  }
+
+  const entry: DesignGalleryImage = stripUndefined({
+    id: entryId,
+    url: finalUrl,
+    storagePath,
+    label: label.trim() || 'Additional View',
+    caption: caption?.trim() || undefined,
+    createdAt: new Date().toISOString(),
+  });
+
+  const designRef = doc(db, GALLERY_COLLECTION, designId);
+  const designSnap = await getDoc(designRef);
+  if (!designSnap.exists()) {
+    throw new Error('Design document not found in database.');
+  }
+  const existing: DesignGalleryImage[] = Array.isArray(designSnap.data().additionalImages)
+    ? designSnap.data().additionalImages
+    : [];
+
+  await updateDoc(designRef, {
+    additionalImages: [...existing, entry],
+  });
+
+  return entry;
+}
+
+export async function removeAdditionalDesignImage(
+  designId: string,
+  entryId: string,
+  storagePath?: string
+): Promise<void> {
+  const designRef = doc(db, GALLERY_COLLECTION, designId);
+  const designSnap = await getDoc(designRef);
+  if (!designSnap.exists()) return;
+
+  const existing: DesignGalleryImage[] = Array.isArray(designSnap.data().additionalImages)
+    ? designSnap.data().additionalImages
+    : [];
+  const nextList = existing.filter((item) => item.id !== entryId);
+  await updateDoc(designRef, { additionalImages: nextList });
+
+  if (storagePath) {
+    try {
+      await deleteObject(ref(storage, storagePath));
+    } catch {
+      // Ignore cleanup failures
+    }
+  }
+}
+
+// ==========================================
+// CUSTOMER DESIGN REVIEWS & MODERATION
+// ==========================================
+
+export function subscribeToDesignReviews(
+  designId: string,
+  onData: (reviews: DesignReview[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  if (!designId) {
+    onData([]);
+    return () => {};
+  }
+  const q = query(collection(db, REVIEWS_COLLECTION), where('designId', '==', designId));
+  return onSnapshot(
+    q,
+    async (snapshot) => {
+      const list: DesignReview[] = [];
+      const idbPromises: Array<Promise<void>> = [];
+
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        const rev: DesignReview = {
+          id: docSnap.id,
+          designId: data.designId,
+          designTitle: data.designTitle,
+          orderId: data.orderId,
+          customerName: data.customerName || 'Verified Buyer',
+          customerPhone: data.customerPhone || '',
+          customerProfileImageUrl: data.customerProfileImageUrl,
+          rating: (Number(data.rating) || 5) as 1 | 2 | 3 | 4 | 5,
+          reviewText: data.reviewText || '',
+          reviewImages: Array.isArray(data.reviewImages) ? [...data.reviewImages] : undefined,
+          verifiedPurchase: data.verifiedPurchase !== false,
+          status: data.status === 'hidden' ? 'hidden' : 'approved',
+          moderatedBy: data.moderatedBy,
+          moderatedAt: data.moderatedAt,
+          moderationReason: data.moderationReason,
+          createdAt: data.createdAt || new Date().toISOString(),
+        };
+
+        if (rev.reviewImages && rev.reviewImages.length > 0) {
+          rev.reviewImages.forEach((imgUrl, idx) => {
+            if (imgUrl && imgUrl.startsWith('idb://')) {
+              const key = imgUrl.replace('idb://', '');
+              idbPromises.push(
+                getImageFromIndexedDb(key).then((blobUrl) => {
+                  if (blobUrl && rev.reviewImages) {
+                    rev.reviewImages[idx] = blobUrl;
+                  }
+                })
+              );
+            }
+          });
+        }
+
+        list.push(rev);
+      });
+
+      if (idbPromises.length > 0) {
+        await Promise.all(idbPromises);
+      }
+
+      list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      onData(list);
+    },
+    (err) => {
+      console.error('Reviews subscription error:', err);
+      if (onError) onError(err);
+    }
+  );
+}
+
+export function subscribeToAllReviews(
+  onData: (reviews: DesignReview[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    collection(db, REVIEWS_COLLECTION),
+    async (snapshot) => {
+      const list: DesignReview[] = [];
+      const idbPromises: Array<Promise<void>> = [];
+
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        const rev: DesignReview = {
+          id: docSnap.id,
+          designId: data.designId || '',
+          designTitle: data.designTitle,
+          orderId: data.orderId || '',
+          customerName: data.customerName || 'Verified Buyer',
+          customerPhone: data.customerPhone || '',
+          customerProfileImageUrl: data.customerProfileImageUrl,
+          rating: (Number(data.rating) || 5) as 1 | 2 | 3 | 4 | 5,
+          reviewText: data.reviewText || '',
+          reviewImages: Array.isArray(data.reviewImages) ? [...data.reviewImages] : undefined,
+          verifiedPurchase: data.verifiedPurchase !== false,
+          status: data.status === 'hidden' ? 'hidden' : 'approved',
+          moderatedBy: data.moderatedBy,
+          moderatedAt: data.moderatedAt,
+          moderationReason: data.moderationReason,
+          createdAt: data.createdAt || new Date().toISOString(),
+        };
+
+        if (rev.reviewImages && rev.reviewImages.length > 0) {
+          rev.reviewImages.forEach((imgUrl, idx) => {
+            if (imgUrl && imgUrl.startsWith('idb://')) {
+              const key = imgUrl.replace('idb://', '');
+              idbPromises.push(
+                getImageFromIndexedDb(key).then((blobUrl) => {
+                  if (blobUrl && rev.reviewImages) {
+                    rev.reviewImages[idx] = blobUrl;
+                  }
+                })
+              );
+            }
+          });
+        }
+
+        list.push(rev);
+      });
+
+      if (idbPromises.length > 0) {
+        await Promise.all(idbPromises);
+      }
+
+      list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      onData(list);
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+export async function checkReviewEligibility(
+  designId: string,
+  orderId: string,
+  mobileNumber: string
+): Promise<{
+  eligible: boolean;
+  order?: TShirtOrder;
+  existingReview?: DesignReview;
+  reason?: string;
+}> {
+  const cleanOrderId = orderId.trim().replace(/^#/, '');
+  const cleanPhone = normalizePhoneDigits(mobileNumber);
+  if (!designId || !cleanOrderId || cleanPhone.length < 6) {
+    return {
+      eligible: false,
+      reason: 'Please enter a valid Order ID and your registered mobile number.',
+    };
+  }
+
+  let order: TShirtOrder | null = null;
+  try {
+    order = await findCustomerOrderSecure(cleanOrderId, mobileNumber);
+  } catch (err: any) {
+    return {
+      eligible: false,
+      reason: err.message || 'Mobile number does not match this Order ID.',
+    };
+  }
+
+  if (!order) {
+    return {
+      eligible: false,
+      reason: `No order found with ID #${cleanOrderId}. Only verified buyers can review this design.`,
+    };
+  }
+
+  if (order.status === 'Cancelled' || order.paymentStatus === 'Rejected') {
+    return {
+      eligible: false,
+      reason: 'Cancelled or rejected orders are not eligible to submit a product review.',
+    };
+  }
+
+  const matchesDesign =
+    order.productId === designId ||
+    order.designId === designId ||
+    (Array.isArray(order.placedDesignIds) && order.placedDesignIds.includes(designId));
+
+  if (!matchesDesign) {
+    return {
+      eligible: false,
+      reason: `Order #${cleanOrderId} was placed for a different product/design (${order.designTitle || order.garmentName}). You can only review designs you purchased.`,
+    };
+  }
+
+  const reviewDocId = `${designId}_${cleanOrderId}`;
+  const existingSnap = await getDoc(doc(db, REVIEWS_COLLECTION, reviewDocId));
+  if (existingSnap.exists()) {
+    return {
+      eligible: false,
+      order,
+      existingReview: { id: existingSnap.id, ...existingSnap.data() } as DesignReview,
+      reason: `A review has already been submitted for Order #${cleanOrderId} on this design.`,
+    };
+  }
+
+  return {
+    eligible: true,
+    order,
+  };
+}
+
+async function uploadReviewAttachment(
+  reviewDocId: string,
+  idx: number,
+  file: File
+): Promise<string> {
+  const val = validateImageFile(file);
+  if (!val.valid) {
+    throw new Error(val.error || 'Invalid review image file.');
+  }
+  const { blob, dataUrl } = await compressImage(file, 1000, 0.8);
+  const ts = Date.now();
+  const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+  const storagePath = `review_images/${reviewDocId}_${idx}_${ts}_${safeName}`;
+  const storageRef = ref(storage, storagePath);
+
+  try {
+    const uploadTask = uploadBytesResumable(storageRef, blob, {
+      contentType: file.type || 'image/jpeg',
+    });
+    return await new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        try {
+          uploadTask.cancel();
+        } catch {}
+        reject(new Error('Review image upload timeout'));
+      }, 15000);
+      uploadTask.on(
+        'state_changed',
+        undefined,
+        (err) => {
+          clearTimeout(timer);
+          reject(err);
+        },
+        async () => {
+          clearTimeout(timer);
+          try {
+            resolve(await getDownloadURL(uploadTask.snapshot.ref));
+          } catch (e) {
+            reject(e);
+          }
+        }
+      );
+    });
+  } catch {
+    const idbKey = `rev_${reviewDocId}_${idx}_${ts}`;
+    const idbUrl = await storeImageInIndexedDb(idbKey, blob);
+    return idbUrl || dataUrl;
+  }
+}
+
+export async function submitDesignReview(params: {
+  designId: string;
+  designTitle?: string;
+  orderId: string;
+  mobileNumber: string;
+  rating: 1 | 2 | 3 | 4 | 5;
+  reviewText: string;
+  imageFiles?: File[];
+}): Promise<DesignReview> {
+  const { designId, designTitle, orderId, mobileNumber, rating, reviewText, imageFiles = [] } = params;
+  if (!reviewText.trim() || reviewText.trim().length < 5) {
+    throw new Error('Please write at least 5 characters for your review.');
+  }
+
+  const check = await checkReviewEligibility(designId, orderId, mobileNumber);
+  if (!check.eligible || !check.order) {
+    throw new Error(check.reason || 'You are not eligible to submit a review for this order.');
+  }
+
+  const cleanOrderId = orderId.trim().replace(/^#/, '');
+  const reviewDocId = `${designId}_${cleanOrderId}`;
+
+  const uploadedUrls: string[] = [];
+  for (let i = 0; i < Math.min(3, imageFiles.length); i++) {
+    const url = await uploadReviewAttachment(reviewDocId, i, imageFiles[i]);
+    uploadedUrls.push(url);
+  }
+
+  const newReview: DesignReview = stripUndefined({
+    id: reviewDocId,
+    designId,
+    designTitle: designTitle || check.order.designTitle || check.order.garmentName,
+    orderId: cleanOrderId,
+    customerName: check.order.customer.fullName,
+    customerPhone: check.order.customer.phone,
+    customerProfileImageUrl: check.order.customer.profileImageUrl || undefined,
+    rating: Math.min(5, Math.max(1, Math.round(rating))) as 1 | 2 | 3 | 4 | 5,
+    reviewText: reviewText.trim(),
+    reviewImages: uploadedUrls.length > 0 ? uploadedUrls : undefined,
+    verifiedPurchase: true,
+    status: 'approved',
+    createdAt: new Date().toISOString(),
+  });
+
+  await setDoc(doc(db, REVIEWS_COLLECTION, reviewDocId), newReview);
+  return newReview;
+}
+
+export async function moderateDesignReview(
+  reviewId: string,
+  status: 'approved' | 'hidden',
+  adminUser: AdminUser | null,
+  reason?: string
+): Promise<void> {
+  if (!adminUser?.isAdmin) {
+    throw new Error('Unauthorized: Admin access is required to moderate reviews.');
+  }
+  await updateDoc(
+    doc(db, REVIEWS_COLLECTION, reviewId),
+    stripUndefined({
+      status,
+      moderatedBy: adminUser.displayName || adminUser.email || 'Admin',
+      moderatedAt: new Date().toISOString(),
+      moderationReason: reason?.trim() || undefined,
+    })
+  );
+}
+
+export async function deleteDesignReview(
+  reviewId: string,
+  adminUser: AdminUser | null
+): Promise<void> {
+  if (!adminUser?.isAdmin) {
+    throw new Error('Unauthorized: Admin access is required to delete reviews.');
+  }
+  await deleteDoc(doc(db, REVIEWS_COLLECTION, reviewId));
 }
 

@@ -177,7 +177,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <img src={siteSettings.logoUrl} alt="Logo" className="w-full h-full object-contain p-1" />
               </div>
             ) : (
-              <div className="h-12 w-12 rounded-xl bg-gradient-to-tr from-sky-500 via-sky-500 to-red-600 flex items-center justify-center text-white shadow-lg shadow-sky-500/20">
+              <div className="h-12 w-12 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-sky-600/20">
                 <Printer className="w-6 h-6" />
               </div>
             )}
@@ -247,7 +247,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             {item.type === 'title' ? (
                               <Search className="w-3.5 h-3.5 text-sky-500 shrink-0" />
                             ) : item.type === 'tag' ? (
-                              <Tag className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                              <Tag className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                             ) : item.type === 'category' ? (
                               <Folder className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                             ) : (
@@ -351,10 +351,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="relative p-2 sm:px-3 sm:py-2 bg-slate-100 hover:bg-slate-200 border border-slate-300/80 text-slate-800 hover:text-sky-700 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold shadow-sm"
                 title="Track Order, Courier Status & Submit Payment"
               >
-                <Package className="w-4 h-4 text-amber-500" />
+                <Package className="w-4 h-4 text-teal-600" />
                 <span className="hidden sm:inline">Track Order</span>
                 {unreadNotificationsCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">
+                  <span className="px-1.5 py-0.2 rounded-full bg-teal-600 text-white text-[10px] font-extrabold">
                     {unreadNotificationsCount}
                   </span>
                 )}

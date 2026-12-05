@@ -1,5 +1,25 @@
 @import "tailwindcss";
 
+:root {
+  --brand-primary: #0284c7; /* Royal Blue */
+  --brand-primary-hover: #0369a1;
+  --brand-accent: #0d9488;  /* Elegant Teal Accent */
+  --brand-accent-hover: #0f766e;
+  --brand-accent-light: #f0fdfa;
+  --brand-bg-white: #ffffff;
+  --brand-bg-light: #f8fafc;
+  --brand-border: #e2e8f0;
+  --brand-text-dark: #0f172a;
+  --brand-text-muted: #64748b;
+}
+
+body {
+  background-color: var(--brand-bg-light);
+  color: var(--brand-text-dark);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
 @layer utilities {
   .perspective-1000 {
     perspective: 1200px;
@@ -13,6 +33,23 @@
   }
   .rotate-y-180 {
     transform: rotateY(180deg);
+  }
+}
+
+/* Professional Print Styles for Invoices and Reports */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-page-break {
+    page-break-after: always;
   }
 }
 

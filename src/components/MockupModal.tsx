@@ -1273,6 +1273,10 @@ export const MockupModal: React.FC<MockupModalProps> = ({
         onClose={() => setIsOrderModalOpen(false)}
         siteSettings={siteSettings || null}
         productId={image?.id}
+        designId={image?.id}
+        designTitle={image?.title}
+        designArtworkUrl={selectedArt?.url || image?.url}
+        customBackgrounds={customBackgrounds}
         garmentId={selectedBackground?.id}
         unitPrice={
           image?.price ??

@@ -244,9 +244,9 @@ export const AdminPincodeTab: React.FC<AdminPincodeTabProps> = ({ adminUser }) =
                 setFeedback({ type: 'error', text: err.message });
               }
             }}
-            className="px-3 py-2 rounded-xl bg-white hover:bg-amber-50 border border-amber-300 text-amber-800 text-xs font-bold flex items-center gap-1.5 shadow-sm"
+            className="px-3 py-2 rounded-xl bg-white hover:bg-teal-50 border border-teal-300 text-teal-800 text-xs font-bold flex items-center gap-1.5 shadow-sm"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+            <Sparkles className="w-3.5 h-3.5 text-teal-600" />
             <span>Seed Starter PINs</span>
           </button>
 
@@ -288,7 +288,7 @@ export const AdminPincodeTab: React.FC<AdminPincodeTabProps> = ({ adminUser }) =
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-sky-700 flex items-center gap-1.5">
-              <Scale className="w-4 h-4 text-amber-500" /> Global Courier Zone Rates & Product Weight
+              <Scale className="w-4 h-4 text-teal-600" /> Global Courier Zone Rates & Product Weight
             </h4>
             <p className="text-[11px] text-slate-500">
               Used when a PIN code uses standard zone pricing (`baseCharge + extraKg * perKgCharge`).
@@ -416,7 +416,7 @@ export const AdminPincodeTab: React.FC<AdminPincodeTabProps> = ({ adminUser }) =
       >
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-            {isEditing ? <Edit3 className="w-4 h-4 text-amber-500" /> : <Plus className="w-4 h-4 text-sky-500" />}
+            {isEditing ? <Edit3 className="w-4 h-4 text-teal-600" /> : <Plus className="w-4 h-4 text-sky-500" />}
             <span>{isEditing ? `Edit PIN Code ${form.pincode}` : 'Add Serviceable PIN Code'}</span>
           </h4>
           {isEditing && (
@@ -623,7 +623,7 @@ export const AdminPincodeTab: React.FC<AdminPincodeTabProps> = ({ adminUser }) =
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
-                <Bus className="w-4 h-4 text-amber-500" /> Option B: Bus Parcel
+                <Bus className="w-4 h-4 text-teal-600" /> Option B: Bus Parcel
               </span>
               <input
                 type="checkbox"
@@ -634,7 +634,7 @@ export const AdminPincodeTab: React.FC<AdminPincodeTabProps> = ({ adminUser }) =
                     busParcel: { ...prev.busParcel, enabled: e.target.checked },
                   }))
                 }
-                className="accent-amber-500 w-4 h-4 cursor-pointer"
+                className="accent-teal-600 w-4 h-4 cursor-pointer"
               />
             </div>
 

@@ -178,7 +178,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             {/* Customer Details */}
             <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2 shadow-sm">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-sky-700 flex items-center gap-1.5">
-                <User className="w-4 h-4 text-amber-500" /> Customer Details
+                <User className="w-4 h-4 text-teal-600" /> Customer Details
               </h4>
               <div className="space-y-1 text-slate-700">
                 <p><strong>Full Name:</strong> {order.customer.fullName}</p>
@@ -198,7 +198,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             {/* Order Details */}
             <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2 shadow-sm">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-sky-700 flex items-center gap-1.5">
-                <Shirt className="w-4 h-4 text-amber-500" /> Order Details
+                <Shirt className="w-4 h-4 text-teal-600" /> Order Details
               </h4>
               <div className="flex gap-3">
                 <div className="w-16 h-16 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
@@ -220,7 +220,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             {/* Payment Details */}
             <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2 shadow-sm">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-sky-700 flex items-center gap-1.5">
-                <CreditCard className="w-4 h-4 text-amber-500" /> Payment Details
+                <CreditCard className="w-4 h-4 text-teal-600" /> Payment Details
               </h4>
               <div className="space-y-1 text-slate-700">
                 <p><strong>Method:</strong> {getPaymentMethodLabel(order.paymentMethod)}</p>
@@ -251,7 +251,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             {/* Courier & Delivery Details */}
             <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2 shadow-sm">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-sky-700 flex items-center gap-1.5">
-                <Truck className="w-4 h-4 text-amber-500" /> Courier & Delivery Details
+                <Truck className="w-4 h-4 text-teal-600" /> Courier & Delivery Details
               </h4>
               <div className="space-y-1 text-slate-700">
                 <p><strong>Delivery Method:</strong> {getOrderDeliveryMethodDisplay(order)}</p>
@@ -292,9 +292,9 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
           </div>
 
           {/* Admin Notes */}
-          <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-4 space-y-2">
-            <label className="text-xs font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
-              <StickyNote className="w-4 h-4 text-amber-600" /> Admin Notes
+          <div className="bg-teal-50/60 border border-teal-200 rounded-xl p-4 space-y-2">
+            <label className="text-xs font-extrabold uppercase tracking-wider text-teal-800 flex items-center gap-1.5">
+              <StickyNote className="w-4 h-4 text-teal-600" /> Admin Notes
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <textarea
@@ -302,7 +302,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Add internal notes about printing, sizing, or delivery..."
-                className="flex-1 bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-sky-500"
+                className="flex-1 bg-white border border-teal-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-sky-500"
               />
               <button
                 type="button"
@@ -349,7 +349,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               {order.deliveryHistory && order.deliveryHistory.length > 0 && (
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
                   <p className="text-[11px] font-bold uppercase text-slate-600 flex items-center gap-1.5">
-                    <Truck className="w-3.5 h-3.5 text-amber-500" /> Shipping & Delivery History
+                    <Truck className="w-3.5 h-3.5 text-teal-600" /> Shipping & Delivery History
                   </p>
                   <div className="space-y-1.5 max-h-36 overflow-y-auto">
                     {order.deliveryHistory.slice().reverse().map((d) => (

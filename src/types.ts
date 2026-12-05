@@ -8,6 +8,15 @@ export interface PrintSpec {
   dpi: number;
 }
 
+export interface DesignGalleryImage {
+  id: string;
+  url: string;
+  storagePath?: string;
+  label: string;
+  caption?: string;
+  createdAt?: string;
+}
+
 export interface ImageItem {
   id: string;
   title: string;
@@ -28,6 +37,27 @@ export interface ImageItem {
   views?: number;
   printSpec?: PrintSpec;
   price?: number;
+  collection?: string;
+  additionalImages?: DesignGalleryImage[];
+}
+
+export interface DesignReview {
+  id: string;
+  designId: string;
+  designTitle?: string;
+  orderId: string;
+  customerName: string;
+  customerPhone: string;
+  customerProfileImageUrl?: string;
+  rating: 1 | 2 | 3 | 4 | 5;
+  reviewText: string;
+  reviewImages?: string[];
+  verifiedPurchase: boolean;
+  status: 'approved' | 'hidden';
+  moderatedBy?: string;
+  moderatedAt?: string;
+  moderationReason?: string;
+  createdAt: string;
 }
 
 export interface AdminUser {
@@ -86,6 +116,7 @@ export interface SiteSettings {
 export interface CustomerAddress {
   fullName: string;
   phone: string;
+  whatsApp?: string;
   email?: string;
   streetAddress: string;
   city: string;
@@ -287,14 +318,35 @@ export interface ShippingPriceSnapshot {
   capturedAt: string;
 }
 
+export type OrderLevel = 'all' | 'finished' | 'delivered';
+
+export interface OrderMovementEntry {
+  id: string;
+  fromLevel: OrderLevel;
+  toLevel: OrderLevel;
+  fromStatus: OrderStatus;
+  toStatus: OrderStatus;
+  adminId: string;
+  adminName?: string;
+  timestamp: string;
+  remarks?: string;
+}
+
 export interface TShirtOrder {
   id: string;
   createdAt: string;
   updatedAt?: string;
+  orderLevel?: OrderLevel;
   currency?: 'INR' | 'USD';
   productId?: string;
+  designId?: string;
+  designTitle?: string;
+  tshirtType?: string;
+  customizationNotes?: string;
+  placedDesignIds?: string[];
   garmentId?: string;
   customer: CustomerAddress;
+  whatsApp?: string;
   size: TShirtSize;
   color?: string;
   quantity: number;
@@ -331,7 +383,13 @@ export interface TShirtOrder {
   deliveryStatus?: DeliveryStatus;
   deliveryHistory?: DeliveryHistoryEntry[];
   adminNotes?: string;
+  adminRemarks?: string;
   auditLogs?: AuditLogEntry[];
+  finishedAt?: string;
+  finishedBy?: string;
+  deliveredAt?: string;
+  deliveredBy?: string;
+  movementHistory?: OrderMovementEntry[];
 }
 
 

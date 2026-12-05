@@ -360,9 +360,9 @@ export const CustomerOrderPortalModal: React.FC<CustomerOrderPortalModalProps> =
             <div className="space-y-5">
               {/* Customer Notifications */}
               {notifications.length > 0 && (
-                <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2">
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
-                    <Bell className="w-4 h-4 text-amber-600" /> Order & Payment Notifications
+                <div className="bg-teal-50/70 border border-teal-200 rounded-2xl p-4 space-y-2">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-teal-800 flex items-center gap-1.5">
+                    <Bell className="w-4 h-4 text-teal-600" /> Order & Payment Notifications
                   </h3>
                   <div className="space-y-2 max-h-44 overflow-y-auto">
                     {notifications.map((n) => (
@@ -372,12 +372,12 @@ export const CustomerOrderPortalModal: React.FC<CustomerOrderPortalModalProps> =
                         className={`p-3 rounded-xl border text-xs flex items-start justify-between gap-3 cursor-pointer transition-colors ${
                           n.read
                             ? 'bg-white/80 border-slate-200 text-slate-600'
-                            : 'bg-white border-amber-300 text-slate-900 shadow-sm'
+                            : 'bg-white border-teal-300 text-slate-900 shadow-sm'
                         }`}
                       >
                         <div className="space-y-0.5">
                           <p className="font-bold flex items-center gap-1.5">
-                            {!n.read && <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />}
+                            {!n.read && <span className="w-2 h-2 rounded-full bg-teal-600 inline-block" />}
                             <span>{n.title}</span>
                           </p>
                           <p className="text-[11px]">{n.message}</p>
@@ -447,7 +447,7 @@ export const CustomerOrderPortalModal: React.FC<CustomerOrderPortalModalProps> =
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-4 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-sky-700 flex items-center gap-1.5">
-                    <Package className="w-4 h-4 text-amber-500" /> Courier & Delivery Tracking
+                    <Package className="w-4 h-4 text-teal-600" /> Courier & Delivery Tracking
                   </h3>
                   {trackingUrl && (
                     <a

@@ -134,7 +134,7 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-slate-900 truncate">{order.customer.fullName}</p>
               <p className="text-[11px] text-slate-500 flex items-center gap-1 truncate">
-                <Phone className="w-3 h-3 text-amber-500 shrink-0" />
+                <Phone className="w-3 h-3 text-teal-600 shrink-0" />
                 <span>{order.customer.phone}</span>
               </p>
             </div>
@@ -206,7 +206,7 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
           {/* Bottom Flip Footer */}
           <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] font-semibold text-sky-600">
             <span className="flex items-center gap-1.5">
-              <RotateCw className="w-3.5 h-3.5 text-amber-500" />
+              <RotateCw className="w-3.5 h-3.5 text-teal-600" />
               Click card to flip for details & actions
             </span>
             <span className="text-slate-400 font-mono text-[10px]">FRONT</span>
@@ -231,7 +231,7 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
               }}
               className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-bold flex items-center gap-1 transition-colors shrink-0"
             >
-              <X className="w-3.5 h-3.5 text-amber-600" />
+              <X className="w-3.5 h-3.5 text-teal-600" />
               <span>Flip Back</span>
             </button>
           </div>
@@ -244,7 +244,7 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
             {/* CUSTOMER DETAILS */}
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1">
               <p className="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 flex items-center gap-1">
-                <User className="w-3 h-3 text-amber-500" /> Customer Details
+                <User className="w-3 h-3 text-teal-600" /> Customer Details
               </p>
               <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-slate-700">
                 <p className="truncate"><strong className="text-slate-900">Name:</strong> {order.customer.fullName}</p>
@@ -267,7 +267,7 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
             {/* ORDER DETAILS */}
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
               <p className="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 flex items-center gap-1">
-                <Shirt className="w-3 h-3 text-amber-500" /> Order Details
+                <Shirt className="w-3 h-3 text-teal-600" /> Order Details
               </p>
               <div className="flex items-start gap-2.5">
                 <div className="w-11 h-11 rounded-lg bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
@@ -294,7 +294,7 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1">
               <div className="flex items-center justify-between">
                 <p className="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 flex items-center gap-1">
-                  <CreditCard className="w-3 h-3 text-amber-500" /> Payment Details
+                  <CreditCard className="w-3 h-3 text-teal-600" /> Payment Details
                 </p>
                 <span className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${PAYMENT_STATUS_STYLES[paymentStatus]}`}>
                   {paymentStatus}
@@ -324,7 +324,7 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1">
               <div className="flex items-center justify-between">
                 <p className="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 flex items-center gap-1">
-                  <Truck className="w-3 h-3 text-amber-500" /> Delivery Details
+                  <Truck className="w-3 h-3 text-teal-600" /> Delivery Details
                 </p>
                 <button
                   type="button"
@@ -360,14 +360,14 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
 
             {/* ADMIN NOTES EDITOR */}
             {editingNotes ? (
-              <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 space-y-2">
-                <label className="text-[10px] font-bold uppercase text-amber-800 block">Admin Notes</label>
+              <div className="bg-teal-50/70 border border-teal-200 rounded-xl p-2.5 space-y-2">
+                <label className="text-[10px] font-bold uppercase text-teal-800 block">Admin Notes</label>
                 <textarea
                   rows={2}
                   value={notesDraft}
                   onChange={(e) => setNotesDraft(e.target.value)}
                   placeholder="Enter internal admin remarks..."
-                  className="w-full bg-white border border-amber-300 rounded-lg p-2 text-[11px] text-slate-900 focus:outline-none focus:border-sky-500"
+                  className="w-full bg-white border border-teal-300 rounded-lg p-2 text-[11px] text-slate-900 focus:outline-none focus:border-sky-500"
                 />
                 <div className="flex justify-end gap-1.5">
                   <button
@@ -388,8 +388,8 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
                 </div>
               </div>
             ) : order.adminNotes ? (
-              <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-2 text-slate-700">
-                <span className="text-[10px] font-bold uppercase text-amber-700 block">Admin Notes</span>
+              <div className="bg-teal-50/60 border border-teal-200 rounded-xl p-2 text-slate-700">
+                <span className="text-[10px] font-bold uppercase text-teal-700 block">Admin Notes</span>
                 <p className="text-[11px] leading-snug">{order.adminNotes}</p>
               </div>
             ) : null}
@@ -451,7 +451,7 @@ export const OrderFlipCard: React.FC<OrderFlipCardProps> = ({
               <button
                 type="button"
                 onClick={() => setEditingNotes((prev) => !prev)}
-                className="px-2 py-1.5 rounded-lg bg-white hover:bg-amber-50 border border-amber-300 text-amber-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-colors"
+                className="px-2 py-1.5 rounded-lg bg-white hover:bg-teal-50 border border-teal-300 text-teal-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-colors"
                 title="Add Admin Notes"
               >
                 <StickyNote className="w-3 h-3" />

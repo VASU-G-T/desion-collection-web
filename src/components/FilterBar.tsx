@@ -49,11 +49,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 onClick={() => handleCategorySelect(tab.id)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 whitespace-nowrap transition-all ${
                   isActive
-                    ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20 font-bold'
+                    ? 'bg-sky-600 text-white shadow-md shadow-sky-600/20 font-bold'
                     : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200 hover:text-slate-900 border border-slate-200/80'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-slate-950' : 'text-slate-500'}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-slate-500'}`} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -77,7 +77,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
 
               <button
                 onClick={() => onUploadCategory('Design')}
-                className="bg-sky-500 hover:bg-sky-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm shadow-sky-500/10"
+                className="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm shadow-teal-600/20"
                 title="Upload new Print Artwork or Logo"
               >
                 <Palette className="w-3.5 h-3.5" />

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   CustomerAddress,
   DeliveryMethodType,
+  MockupBackground,
   PincodeQuoteResult,
   SiteSettings,
   TShirtSize,
@@ -38,6 +39,11 @@ interface OrderTShirtModalProps {
   onClose: () => void;
   siteSettings: SiteSettings | null;
   productId?: string;
+  designId?: string;
+  designTitle?: string;
+  designArtworkUrl?: string;
+  placedDesignIds?: string[];
+  customBackgrounds?: MockupBackground[];
   garmentId?: string;
   unitPrice?: number;
   garmentName: string;
@@ -47,11 +53,34 @@ interface OrderTShirtModalProps {
   onOpenOrderPortal?: (orderId: string, phone: string) => void;
 }
 
+const STANDARD_TSHIRT_TYPES = [
+  'Crew Neck Classic Tee (180 GSM)',
+  'Oversized Streetwear Tee (240 GSM)',
+  'Pullover Hoodie Sweatshirt',
+  'Polo / Collar Tee',
+  'Organic Cotton Tote Bag',
+];
+
+const GARMENT_COLOR_OPTIONS = [
+  { name: 'Jet Black', hex: '#121316' },
+  { name: 'Classic White', hex: '#f8fafc' },
+  { name: 'Royal Navy', hex: '#1e3a8a' },
+  { name: 'Crimson Red', hex: '#991b1b' },
+  { name: 'Heather Grey', hex: '#94a3b8' },
+  { name: 'Forest Green', hex: '#14532d' },
+  { name: 'Teal Blue', hex: '#0d9488' },
+];
+
 export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
   isOpen,
   onClose,
   siteSettings,
   productId,
+  designId,
+  designTitle,
+  designArtworkUrl,
+  placedDesignIds,
+  customBackgrounds = [],
   garmentId,
   unitPrice: propUnitPrice,
   garmentName,
@@ -63,6 +92,10 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
   // Order Details State
   const [size, setSize] = useState<TShirtSize>('L');
   const [quantity, setQuantity] = useState<number>(1);
+  const [tshirtType, setTshirtType] = useState<string>(garmentName || STANDARD_TSHIRT_TYPES[0]);
+  const [selectedColor, setSelectedColor] = useState<string>(garmentColor || 'Jet Black');
+  const [customizationNotes, setCustomizationNotes] = useState<string>('');
+  const resolvedProductId = designId || productId;
   const resolvedUnitPrice =
     typeof propUnitPrice === 'number' && propUnitPrice > 0
       ? propUnitPrice
@@ -75,6 +108,7 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
   const [customer, setCustomer] = useState<CustomerAddress>({
     fullName: '',
     phone: '',
+    whatsApp: '',
     email: '',
     streetAddress: '',
     city: '',
@@ -83,6 +117,30 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
     zipCode: '',
     country: 'India',
   });
+
+  // Auto-fill existing customer info from previous sessions
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('nextprinters_customer_profile');
+      if (saved) {
+        const p = JSON.parse(saved);
+        if (p && typeof p === 'object') {
+          setCustomer((prev) => ({
+            ...prev,
+            fullName: p.fullName || prev.fullName,
+            phone: p.phone || prev.phone,
+            whatsApp: p.whatsApp || prev.whatsApp,
+            email: p.email || prev.email,
+            streetAddress: p.streetAddress || prev.streetAddress,
+            city: p.city || prev.city,
+            district: p.district || prev.district,
+            state: p.state || prev.state,
+            zipCode: p.zipCode || prev.zipCode,
+          }));
+        }
+      }
+    } catch {}
+  }, []);
 
   // PIN Code Smart Shipping State
   const [pinQuote, setPinQuote] = useState<PincodeQuoteResult | null>(null);
@@ -105,6 +163,18 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<TShirtOrder | null>(null);
+
+  // Sync defaults when opening for a specific design or garment
+  useEffect(() => {
+    if (isOpen) {
+      setConfirmedOrder(null);
+      setErrorMsg(null);
+      setTshirtType(garmentName || STANDARD_TSHIRT_TYPES[0]);
+      if (garmentColor) {
+        setSelectedColor(garmentColor);
+      }
+    }
+  }, [isOpen, designId, productId, garmentName, garmentColor]);
 
   const runPincodeLookup = useCallback(async (rawPin: string, qty: number, autoFillLocation: boolean) => {
     const cleanPin = rawPin.replace(/\D/g, '').slice(0, 6);
@@ -245,17 +315,22 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
         {
           customer,
           size,
-          color: garmentColor || garmentName,
+          color: selectedColor || garmentColor || garmentName,
           quantity,
           unitPrice: resolvedUnitPrice,
           totalPrice,
           paymentMethod,
           paymentTxnId: paymentTxnId.trim() || undefined,
           cardLast4,
-          productId,
+          productId: resolvedProductId,
+          designId: resolvedProductId,
+          designTitle: designTitle || garmentName,
+          tshirtType,
+          customizationNotes: customizationNotes.trim() || undefined,
+          placedDesignIds: placedDesignIds && placedDesignIds.length > 0 ? placedDesignIds : resolvedProductId ? [resolvedProductId] : undefined,
           garmentId,
-          garmentName,
-          mockupImageUrl: mockupImageUrl || undefined,
+          garmentName: tshirtType || garmentName,
+          mockupImageUrl: mockupImageUrl || designArtworkUrl || undefined,
           placedDesignsCount,
           deliveryMethod: activeDeliveryOption.method,
         },
@@ -263,6 +338,22 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
       );
 
       saveLocalCustomerOrderRef(newOrder.id, newOrder.customer.phone);
+      try {
+        localStorage.setItem(
+          'nextprinters_customer_profile',
+          JSON.stringify({
+            fullName: customer.fullName,
+            phone: customer.phone,
+            whatsApp: customer.whatsApp,
+            email: customer.email,
+            streetAddress: customer.streetAddress,
+            city: customer.city,
+            district: customer.district,
+            state: customer.state,
+            zipCode: customer.zipCode,
+          })
+        );
+      } catch {}
       setConfirmedOrder(newOrder);
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to place order. Please try again.');
@@ -347,7 +438,7 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
                 {confirmedOrder.courier?.expectedDeliveryDate && (
                   <div className="flex justify-between font-medium">
                     <span className="text-slate-500">Est. Delivery:</span>
-                    <span className="text-amber-600 font-bold">{confirmedOrder.courier.expectedDeliveryDate}</span>
+                    <span className="text-teal-700 font-bold">{confirmedOrder.courier.expectedDeliveryDate}</span>
                   </div>
                 )}
               </div>
@@ -388,11 +479,95 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
                 </div>
               )}
 
-              {/* 1. Garment & Size Selector */}
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">Selected Garment:</span>
-                  <span className="text-xs font-semibold text-sky-600">{garmentName}</span>
+              {/* 1. Selected Design & Apparel Selector */}
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-4">
+                {/* Auto-selected Design Preview Banner */}
+                {(designArtworkUrl || mockupImageUrl) && (
+                  <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-xl p-2.5 shadow-sm">
+                    <img
+                      src={designArtworkUrl || mockupImageUrl}
+                      alt={designTitle || garmentName}
+                      className="w-14 h-14 object-contain rounded-lg bg-slate-50 border border-slate-200 shrink-0 p-1"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">
+                          Selected Design
+                        </span>
+                        {resolvedProductId && (
+                          <span className="text-[10px] font-mono text-slate-400">ID: {resolvedProductId}</span>
+                        )}
+                      </div>
+                      <p className="text-xs font-extrabold text-slate-900 truncate mt-0.5">
+                        {designTitle || garmentName}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Unit Price: <strong className="text-sky-700">₹{resolvedUnitPrice}</strong>
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* T-Shirt Type Selector */}
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1.5">T-Shirt / Apparel Type *</label>
+                    <select
+                      value={tshirtType}
+                      onChange={(e) => setTshirtType(e.target.value)}
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-sky-500"
+                    >
+                      {customBackgrounds.map((bg) => (
+                        <option key={`custom-bg-${bg.id}`} value={bg.name}>
+                          {bg.name}
+                        </option>
+                      ))}
+                      {STANDARD_TSHIRT_TYPES.map((typeOption) => (
+                        <option key={typeOption} value={typeOption}>
+                          {typeOption}
+                        </option>
+                      ))}
+                      {garmentName &&
+                        !customBackgrounds.some((b) => b.name === garmentName) &&
+                        !STANDARD_TSHIRT_TYPES.includes(garmentName) && (
+                          <option value={garmentName}>{garmentName}</option>
+                        )}
+                    </select>
+                  </div>
+
+                  {/* Garment Color Selector */}
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1.5">
+                      Garment Color: <span className="text-sky-600">{selectedColor}</span>
+                    </label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {GARMENT_COLOR_OPTIONS.map((c) => {
+                        const isSelected = selectedColor.toLowerCase() === c.name.toLowerCase();
+                        return (
+                          <button
+                            key={c.name}
+                            type="button"
+                            onClick={() => setSelectedColor(c.name)}
+                            title={c.name}
+                            className={`w-7 h-7 rounded-full border-2 transition-all flex items-center justify-center ${
+                              isSelected
+                                ? 'border-sky-600 ring-2 ring-sky-500/30 scale-110'
+                                : 'border-slate-300 hover:scale-105'
+                            }`}
+                            style={{ backgroundColor: c.hex }}
+                          >
+                            {isSelected && (
+                              <span
+                                className={`w-2 h-2 rounded-full ${
+                                  c.hex === '#f8fafc' ? 'bg-slate-900' : 'bg-white'
+                                }`}
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
@@ -406,7 +581,7 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
                           onClick={() => setSize(sz)}
                           className={`py-1.5 text-xs font-bold rounded-xl border transition-all ${
                             size === sz
-                              ? 'bg-sky-500 text-slate-950 border-sky-500 shadow-sm'
+                              ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
                               : 'bg-white text-slate-700 border-slate-200 hover:border-sky-400'
                           }`}
                         >
@@ -432,6 +607,20 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
                       </span>
                     </div>
                   </div>
+                </div>
+
+                {/* Customization Requirements */}
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                    Customization Requirements <span className="text-slate-400 font-normal">(Optional: placement, back print, name/text)</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={customizationNotes}
+                    onChange={(e) => setCustomizationNotes(e.target.value)}
+                    placeholder="E.g., Print on Back instead of Front, add custom text below artwork, chest pocket size..."
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500"
+                  />
                 </div>
               </div>
 
@@ -466,7 +655,20 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
                     />
                   </div>
 
-                  <div className="sm:col-span-2">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                      WhatsApp Number <span className="text-teal-600 font-normal">(Optional for updates)</span>
+                    </label>
+                    <input
+                      type="tel"
+                      value={customer.whatsApp || ''}
+                      onChange={(e) => handleAddressChange('whatsApp', e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-teal-500"
+                    />
+                  </div>
+
+                  <div>
                     <label className="text-[11px] font-semibold text-slate-700 block mb-1">Email Address (Optional)</label>
                     <input
                       type="email"
@@ -565,7 +767,7 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
               <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-2xl p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                    <Package className="w-4 h-4 text-amber-500" /> Delivery Method & Smart Shipping
+                    <Package className="w-4 h-4 text-teal-600" /> Delivery Method & Smart Shipping
                   </h3>
                   {pinQuote?.serviceable && (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
@@ -584,11 +786,11 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
                     <span>Validating PIN code {customer.zipCode} & calculating shipping...</span>
                   </div>
                 ) : pinQuote && !pinQuote.serviceable ? (
-                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 text-xs flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold">PIN Code Not Serviceable</p>
-                      <p className="text-[11px] text-amber-800 mt-0.5">
+                      <p className="text-[11px] text-teal-800 mt-0.5">
                         {pinQuote.error || `Delivery is not available for PIN code ${customer.zipCode}.`}
                       </p>
                     </div>
@@ -625,7 +827,7 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
                             <div className="space-y-1">
                               <div className="flex items-center justify-between gap-1">
                                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1">
-                                  <Icon className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                  <Icon className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                                   {cardTitle}
                                 </span>
                                 {isSelected && (
@@ -637,7 +839,7 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
                                 <p className="text-base font-extrabold text-sky-700">
                                   {opt.method === 'direct_delivery' ? '₹0' : `₹${opt.charge}`}
                                   {opt.method === 'direct_delivery' && (
-                                    <span className="ml-1 text-[10px] font-bold text-emerald-600 uppercase">Free</span>
+                                    <span className="ml-1 text-[10px] font-bold text-teal-700 uppercase">Free</span>
                                   )}
                                 </p>
                               ) : (
@@ -693,7 +895,7 @@ export const OrderTShirtModal: React.FC<OrderTShirtModalProps> = ({
                       {activeDeliveryOption && (
                         <div className="flex justify-between text-slate-600">
                           <span>Estimated Delivery Date:</span>
-                          <span className="font-semibold text-amber-600">{activeDeliveryOption.estimatedDate}</span>
+                          <span className="font-semibold text-teal-700">{activeDeliveryOption.estimatedDate}</span>
                         </div>
                       )}
                       <div className="flex justify-between items-center border-t border-slate-200 pt-2 text-sm">

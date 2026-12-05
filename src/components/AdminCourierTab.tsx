@@ -286,7 +286,7 @@ export const AdminCourierTab: React.FC<AdminCourierTabProps> = ({
                     Dispatch & Courier — <span className="font-mono text-sky-600">#{selectedOrder.id}</span>
                   </h4>
                   <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                    <MapPin className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                    <MapPin className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                     <span>
                       {selectedOrder.customer.fullName} ({selectedOrder.customer.phone}) —{' '}
                       {selectedOrder.customer.city}
@@ -514,7 +514,7 @@ export const AdminCourierTab: React.FC<AdminCourierTabProps> = ({
               {/* Shipping History */}
               <div className="pt-4 border-t border-slate-100 space-y-2">
                 <h5 className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-                  <History className="w-4 h-4 text-amber-500" />
+                  <History className="w-4 h-4 text-teal-600" />
                   <span>Shipping History ({selectedOrder.deliveryHistory?.length || 0})</span>
                 </h5>
                 {selectedOrder.deliveryHistory && selectedOrder.deliveryHistory.length > 0 ? (

@@ -7,6 +7,8 @@ import {
   updateImageMetadata,
   subscribeToOrders,
   getEffectivePaymentStatus,
+  uploadAdditionalDesignImage,
+  removeAdditionalDesignImage,
 } from '../services/firebaseGalleryService';
 import {
   X,
@@ -25,6 +27,9 @@ import {
   Truck,
   MapPin,
   Save,
+  MessageSquare,
+  Images,
+  Plus,
 } from 'lucide-react';
 import { AdminOffersTab } from './AdminOffersTab';
 import { AdminSettingsTab } from './AdminSettingsTab';
@@ -32,6 +37,7 @@ import { AdminOrdersTab } from './AdminOrdersTab';
 import { AdminPaymentsTab } from './AdminPaymentsTab';
 import { AdminCourierTab } from './AdminCourierTab';
 import { AdminPincodeTab } from './AdminPincodeTab';
+import { AdminReviewsTab } from './AdminReviewsTab';
 
 interface AdminPanelProps {
   isOpen: boolean;
@@ -43,7 +49,7 @@ interface AdminPanelProps {
   initialCategory?: Category;
 }
 
-type AdminTab = 'orders' | 'payments' | 'courier' | 'pincodes' | 'artwork' | 'offers' | 'settings';
+type AdminTab = 'orders' | 'payments' | 'courier' | 'pincodes' | 'artwork' | 'reviews' | 'offers' | 'settings';
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   isOpen,
@@ -93,6 +99,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [tshirtPrice, setTshirtPrice] = useState('');
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   const [savingPriceId, setSavingPriceId] = useState<string | null>(null);
+  const [expandedGalleryId, setExpandedGalleryId] = useState<string | null>(null);
+  const [galleryLabel, setGalleryLabel] = useState<string>('Front View Mockup');
+  const [uploadingGalleryForId, setUploadingGalleryForId] = useState<string | null>(null);
 
   // Print Spec State
   const [printMethod, setPrintMethod] = useState<PrintSpec['method']>('Screen Printing');
@@ -274,6 +283,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     { id: 'courier', label: 'Courier & Delivery', icon: Truck },
     { id: 'pincodes', label: 'PIN Code & Shipping', icon: MapPin },
     { id: 'artwork', label: 'Artwork Vault', icon: UploadCloud },
+    { id: 'reviews', label: 'Customer Reviews', icon: MessageSquare },
     { id: 'offers', label: 'Manage Offers', icon: Tag },
     { id: 'settings', label: 'Site Branding & QR', icon: Settings },
   ];
@@ -330,7 +340,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {item.badge !== undefined && item.badge > 0 && (
                   <span
                     className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
-                      active ? 'bg-white text-sky-600' : 'bg-amber-500 text-white'
+                      active ? 'bg-white text-sky-600' : 'bg-teal-600 text-white'
                     }`}
                   >
                     {item.badge}
@@ -365,13 +375,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-amber-500'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-teal-600'}`} />
                     <span className="truncate">{item.label}</span>
                   </span>
                   {item.badge !== undefined && item.badge > 0 && (
                     <span
                       className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
-                        active ? 'bg-white text-sky-600' : 'bg-amber-500 text-white'
+                        active ? 'bg-white text-sky-600' : 'bg-teal-600 text-white'
                       }`}
                     >
                       {item.badge}
@@ -412,6 +422,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               />
             )}
             {activeTab === 'pincodes' && <AdminPincodeTab adminUser={adminUser} />}
+            {activeTab === 'reviews' && <AdminReviewsTab adminUser={adminUser} />}
             {activeTab === 'offers' && <AdminOffersTab />}
             {activeTab === 'settings' && <AdminSettingsTab />}
 
@@ -419,15 +430,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <>
                 {/* Notification Messages */}
           {errorMessage && (
-            <div className="p-3.5 rounded-xl bg-red-950/80 border border-red-800/80 text-red-200 text-xs flex items-center gap-2.5">
-              <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {successMessage && (
-            <div className="p-3.5 rounded-xl bg-emerald-950/80 border border-emerald-800/80 text-emerald-200 text-xs flex items-center gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{successMessage}</span>
             </div>
           )}
@@ -663,7 +674,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <button
               type="submit"
               disabled={uploading || !file}
-              className="w-full bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors shadow-lg shadow-sky-500/20"
+              className="w-full bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors shadow-lg shadow-sky-600/20"
             >
               <UploadCloud className="w-4 h-4" />
               <span>{uploading ? 'Uploading Artwork to Firebase...' : 'Publish to Firebase Collections Vault'}</span>
@@ -688,60 +699,172 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       : img.price !== undefined
                       ? String(img.price)
                       : '';
+                  const extraCount = img.additionalImages?.length || 0;
+                  const isGalleryExpanded = expandedGalleryId === img.id;
                   return (
-                    <div key={img.id} className="p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 text-xs hover:bg-white/70 transition-colors">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <img
-                          src={img.url}
-                          alt={img.title}
-                          referrerPolicy="no-referrer"
-                          className="w-10 h-10 object-cover rounded-lg border border-slate-200 shrink-0 bg-white"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-slate-800 truncate">{img.title}</p>
-                          <p className="text-[10px] text-slate-500 truncate">
-                            {img.category} • {img.fileSize || 'Image'} • {img.downloadCount || 0} downloads •{' '}
-                            <span className="font-semibold text-sky-600">
-                              {img.price !== undefined ? `₹${img.price}` : 'Default ₹'}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <div className="flex items-center bg-white border border-slate-200 rounded-lg px-2 py-1 focus-within:border-sky-500">
-                          <span className="text-[11px] font-bold text-slate-500 mr-1">₹</span>
-                          <input
-                            type="number"
-                            min={1}
-                            step="1"
-                            value={draftVal}
-                            onChange={(e) =>
-                              setPriceDrafts((prev) => ({ ...prev, [img.id]: e.target.value }))
-                            }
-                            placeholder="Default"
-                            className="w-16 text-[11px] font-semibold text-slate-800 bg-transparent focus:outline-none"
-                            title="Custom T-shirt price in INR"
+                    <div key={img.id} className="hover:bg-white/70 transition-colors">
+                      <div className="p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <img
+                            src={img.url}
+                            alt={img.title}
+                            referrerPolicy="no-referrer"
+                            className="w-10 h-10 object-cover rounded-lg border border-slate-200 shrink-0 bg-white"
                           />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold text-slate-800 truncate">{img.title}</p>
+                            <p className="text-[10px] text-slate-500 truncate">
+                              {img.category} • {img.fileSize || 'Image'} • {img.downloadCount || 0} downloads •{' '}
+                              <span className="font-semibold text-sky-600">
+                                {img.price !== undefined ? `₹${img.price}` : 'Default ₹'}
+                              </span>
+                            </p>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          disabled={savingPriceId === img.id}
-                          onClick={() => handleSaveArtworkPrice(img)}
-                          className="px-2.5 py-1.5 bg-sky-500 hover:bg-sky-600 disabled:opacity-50 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors"
-                          title="Save T-shirt price"
-                        >
-                          <Save className="w-3 h-3" />
-                          <span>{savingPriceId === img.id ? '...' : 'Save'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteArtwork(img)}
-                          className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 border border-slate-200 hover:border-red-200 rounded-lg transition-colors shrink-0 flex items-center gap-1"
-                          title="Delete artwork from Firebase"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedGalleryId(isGalleryExpanded ? null : img.id)}
+                            className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold flex items-center gap-1 transition-colors ${
+                              isGalleryExpanded
+                                ? 'bg-teal-600 text-white border-teal-600'
+                                : 'bg-white hover:bg-teal-50 border-slate-200 text-teal-700'
+                            }`}
+                            title="Manage More Images of This Design"
+                          >
+                            <Images className="w-3 h-3" />
+                            <span>Gallery ({1 + extraCount})</span>
+                          </button>
+                          <div className="flex items-center bg-white border border-slate-200 rounded-lg px-2 py-1 focus-within:border-sky-500">
+                            <span className="text-[11px] font-bold text-slate-500 mr-1">₹</span>
+                            <input
+                              type="number"
+                              min={1}
+                              step="1"
+                              value={draftVal}
+                              onChange={(e) =>
+                                setPriceDrafts((prev) => ({ ...prev, [img.id]: e.target.value }))
+                              }
+                              placeholder="Default"
+                              className="w-16 text-[11px] font-semibold text-slate-800 bg-transparent focus:outline-none"
+                              title="Custom T-shirt price in INR"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            disabled={savingPriceId === img.id}
+                            onClick={() => handleSaveArtworkPrice(img)}
+                            className="px-2.5 py-1.5 bg-sky-500 hover:bg-sky-600 disabled:opacity-50 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors"
+                            title="Save T-shirt price"
+                          >
+                            <Save className="w-3 h-3" />
+                            <span>{savingPriceId === img.id ? '...' : 'Save'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteArtwork(img)}
+                            className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 border border-slate-200 hover:border-red-200 rounded-lg transition-colors shrink-0 flex items-center gap-1"
+                            title="Delete artwork from Firebase"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
+
+                      {/* Expandable Additional Design Gallery Manager */}
+                      {isGalleryExpanded && (
+                        <div className="px-3 pb-3 pt-1 bg-white/90 border-t border-slate-100 space-y-2.5 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold text-slate-700">
+                              Additional Views for "{img.title}"
+                            </span>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <select
+                                value={galleryLabel}
+                                onChange={(e) => setGalleryLabel(e.target.value)}
+                                className="px-2 py-1 bg-slate-50 border border-slate-300 rounded-lg text-[11px] text-slate-800 font-semibold"
+                              >
+                                <option value="Front View Mockup">Front View Mockup</option>
+                                <option value="Back View Mockup">Back View Mockup</option>
+                                <option value="Close-Up Print">Close-Up Print</option>
+                                <option value="Color Variation">Color Variation</option>
+                                <option value="Apparel Mockup">Apparel Mockup</option>
+                                <option value="Additional View">Additional View</option>
+                              </select>
+                              <label className="cursor-pointer px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-[11px] font-bold inline-flex items-center gap-1">
+                                <Plus className="w-3 h-3" />
+                                <span>
+                                  {uploadingGalleryForId === img.id ? 'Uploading...' : 'Add Image'}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="image/png, image/jpeg, image/jpg, image/webp"
+                                  disabled={uploadingGalleryForId === img.id}
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const f = e.target.files?.[0];
+                                    e.target.value = '';
+                                    if (!f) return;
+                                    try {
+                                      setUploadingGalleryForId(img.id);
+                                      setErrorMessage(null);
+                                      await uploadAdditionalDesignImage(img.id, f, galleryLabel);
+                                      setSuccessMessage(`Added "${galleryLabel}" to "${img.title}".`);
+                                    } catch (err: any) {
+                                      setErrorMessage(`Gallery upload failed: ${err.message}`);
+                                    } finally {
+                                      setUploadingGalleryForId(null);
+                                    }
+                                  }}
+                                />
+                              </label>
+                            </div>
+                          </div>
+
+                          {extraCount > 0 ? (
+                            <div className="flex flex-wrap gap-2">
+                              {img.additionalImages?.map((addImg) => (
+                                <div
+                                  key={addImg.id}
+                                  className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-1.5 pr-2"
+                                >
+                                  <img
+                                    src={addImg.url}
+                                    alt={addImg.label}
+                                    className="w-9 h-9 rounded-lg object-cover bg-white border border-slate-200"
+                                  />
+                                  <span className="text-[10px] font-semibold text-slate-700 max-w-[100px] truncate">
+                                    {addImg.label}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      try {
+                                        await removeAdditionalDesignImage(
+                                          img.id,
+                                          addImg.id,
+                                          addImg.storagePath
+                                        );
+                                        setSuccessMessage(`Removed gallery image from "${img.title}".`);
+                                      } catch (err: any) {
+                                        setErrorMessage(err.message);
+                                      }
+                                    }}
+                                    className="text-slate-400 hover:text-red-600 p-0.5"
+                                    title="Remove gallery image"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-[11px] text-slate-400 italic">
+                              No extra views added yet. Add Front/Back mockups or Close-Up prints above.
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
